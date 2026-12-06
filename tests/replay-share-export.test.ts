@@ -1,3 +1,4 @@
+import { resolveEngineOptions } from '../src/engine/options.ts';
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/engine/analyze.ts';
 import { DEFAULT_ENGINE_OPTIONS } from '../src/engine/options.ts';
@@ -15,7 +16,7 @@ describe('share links', () => {
     layers: { bi: true, seg: false, zs: true, bsp: false },
     ma: false,
     higher: true,
-    options: { biMode: 'new', biStrictEnd: true, segmentRequireOverlap: false },
+    options: resolveEngineOptions({ biMode: 'new', biStrictEnd: true, quasiMarks: true, forceMetric: 'peak' }),
     lang: 'en',
   };
 

@@ -1,3 +1,4 @@
+import { DEFAULT_ENGINE_OPTIONS } from '../src/engine/options.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { synthesize } from '../src/data/synthesize.ts';
 import { fetchPublicQuote } from '../src/data/quote.ts';
@@ -19,11 +20,12 @@ function spanExtreme(bars: readonly MergedBar[], stroke: Bi, pick: 'high' | 'low
 
 describe('engine options', () => {
   it('resolves unknown input to the published defaults', () => {
-    expect(resolveEngineOptions()).toEqual({ biMode: 'old', biStrictEnd: false, segmentRequireOverlap: false });
-    expect(resolveEngineOptions({ biMode: 'new', biStrictEnd: true })).toEqual({
+    expect(resolveEngineOptions()).toEqual(DEFAULT_ENGINE_OPTIONS);
+    expect(Object.values(DEFAULT_ENGINE_OPTIONS).filter((value) => value === true)).toEqual([]);
+    expect(resolveEngineOptions({ biMode: 'new', biStrictEnd: true, forceMetric: 'bogus' as never })).toEqual({
+      ...DEFAULT_ENGINE_OPTIONS,
       biMode: 'new',
       biStrictEnd: true,
-      segmentRequireOverlap: false,
     });
     expect(biMinDistance('old')).toBe(4);
     expect(biMinDistance('new')).toBe(3);

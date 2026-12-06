@@ -1,6 +1,6 @@
 import { analyze } from './analyze.ts';
 import type { EngineOptions } from './options.ts';
-import type { Bar, HubLevel, Mark } from './types.ts';
+import { MARK_KINDS, type Bar, type HubLevel, type Mark } from './types.ts';
 
 export interface MarkEvent {
   kind: Mark['kind'];
@@ -69,7 +69,7 @@ export interface KindStat {
 
 export const STAT_HORIZONS = [5, 10, 20] as const;
 
-const KINDS: Mark['kind'][] = ['buy1', 'buy2', 'buy3', 'sell1', 'sell2', 'sell3'];
+const KINDS = MARK_KINDS;
 
 function middle(sorted: number[]): number {
   const mid = Math.floor(sorted.length / 2);

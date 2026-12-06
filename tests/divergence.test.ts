@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { computeMacd } from '../src/data/indicators.ts';
 import { analyze } from '../src/engine/analyze.ts';
-import { findFirstSecond, swingArea } from '../src/engine/divergence.ts';
+import { findFirstSecond, pulledToZero, swingArea, swingForce } from '../src/engine/divergence.ts';
+import { resolveEngineOptions } from '../src/engine/options.ts';
 import { findHubs, type Swing } from '../src/engine/hub.ts';
-import type { Bar } from '../src/engine/types.ts';
+import { MARK_KINDS, type Bar } from '../src/engine/types.ts';
 import { divergenceLine, markNames } from '../src/ui/mark-copy.ts';
 import bars300308 from './fixtures/bars-300308-daily.json';
 
@@ -116,11 +117,71 @@ describe('MACD area divergence', () => {
   });
 
   it('names every mark kind and explains the divergence in both languages', () => {
-    expect(Object.values(markNames('zh'))).toEqual(['一买', '二买', '三买', '一卖', '二卖', '三卖']);
+    expect(Object.values(markNames('zh')).slice(0, 6)).toEqual(['一买', '二买', '三买', '一卖', '二卖', '三卖']);
+    expect(Object.keys(markNames('zh')).sort()).toEqual([...MARK_KINDS].sort());
+    expect(Object.keys(markNames('en')).sort()).toEqual([...MARK_KINDS].sort());
     const { bars, swings } = path(DOWN, 1);
     const [first, second] = findFirstSecond(swings, findHubs(swings, 'bi'), 'bi', bars);
     expect(divergenceLine(first, 'zh')).toContain('盘整背驰');
     expect(divergenceLine(first, 'en')).toContain('Range divergence');
     expect(divergenceLine(second, 'zh')).toBeNull();
+  });
+
+  it('keeps the published marks under default options and reports the measure used', () => {
+    const { bars, swings } = path(DOWN, 1);
+    const hubs = findHubs(swings, 'bi');
+    const base = findFirstSecond(swings, hubs, 'bi', bars);
+    expect(findFirstSecond(swings, hubs, 'bi', bars, resolveEngineOptions())).toEqual(base);
+    expect(base[0].divergence?.metric).toBe('area');
+  });
+
+  it('renames a one-hub divergence when first-class points are reserved for trends', () => {
+    const { bars, swings } = path(DOWN, 1);
+    const hubs = findHubs(swings, 'bi');
+    const marks = findFirstSecond(swings, hubs, 'bi', bars, resolveEngineOptions({ firstNeedsTrend: true }));
+    expect(marks[0].kind).toBe('buy1p');
+    expect(marks[0].divergence?.basis).toBe('range');
+  });
+
+  it('measures force by peak, slope and volume, and returns null without volume', () => {
+    const { bars, swings } = path(DOWN, 1);
+    const macd = computeMacd(bars);
+    const swing = swings[swings.length - 2];
+    for (const metric of ['peak', 'slope'] as const) expect(swingForce(swing, macd, bars, metric)).toBeGreaterThanOrEqual(0);
+    expect(swingForce(swing, macd, bars, 'area')).toBe(swingArea(swing, macd));
+    expect(swingForce(swing, macd, bars, 'volume')).toBeNull();
+    const withVolume = bars.map((bar) => ({ ...bar, volume: 10 }));
+    const count = bars.filter((bar) => bar.time >= swing.startTime && bar.time <= swing.endTime).length;
+    expect(swingForce(swing, macd, withVolume, 'volume')).toBe(count * 10);
+  });
+
+  it('reads a zero-axis pull-back from DIF between the two swings', () => {
+    const point = (time: number, macd: number) => ({ time, macd, signal: 0, histogram: 0 });
+    const enter = { direction: 'down' as const, startTime: 1, endTime: 3, high: 10, low: 5 };
+    const leave = { direction: 'down' as const, startTime: 6, endTime: 8, high: 7, low: 4 };
+    expect(pulledToZero([point(1, -1), point(2, -4), point(3, -4), point(4, -3.5), point(5, -3), point(6, -3)], enter, leave)).toBe(false);
+    expect(pulledToZero([point(1, -1), point(2, -4), point(3, -4), point(4, -2), point(5, -0.5), point(6, -1)], enter, leave)).toBe(true);
+    expect(pulledToZero([point(1, -1), point(2, -4), point(3, -4), point(4, -2), point(5, 0.2), point(6, -1)], enter, leave)).toBe(true);
+    expect(pulledToZero([], enter, leave)).toBe(false);
+  });
+
+  it('adds quasi second and third class points only when asked', () => {
+    const analysis = analyze(bars300308.bars);
+    const quasi = analyze(bars300308.bars, { quasiMarks: true });
+    const kinds = (marks: { kind: string }[]): string[] => marks.map((mark) => mark.kind);
+    expect(kinds(analysis.biMarks).some((kind) => kind.endsWith('s'))).toBe(false);
+    const base = quasi.biMarks.filter((mark) => !mark.kind.endsWith('s'));
+    expect(base).toEqual(analysis.biMarks);
+    for (const mark of quasi.biMarks.filter((item) => item.kind === 'buy3s')) {
+      const hub = quasi.biHubs.find((item) => item.id === mark.hubId);
+      expect(mark.price).toBeGreaterThan(hub?.zg ?? Infinity);
+    }
+  });
+
+  it('never adds marks when a rule is tightened', () => {
+    const base = analyze(bars300308.bars).biMarks.length;
+    for (const key of ['divergenceTight', 'divergenceZeroPull', 'secondRetraceLimit'] as const) {
+      expect(analyze(bars300308.bars, { [key]: true }).biMarks.length).toBeLessThanOrEqual(base);
+    }
   });
 });

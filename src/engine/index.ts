@@ -4,11 +4,11 @@ export { findFractals } from './fractal.ts';
 export { findHubs } from './hub.ts';
 export type { Swing } from './hub.ts';
 export { mergeInclusion, rangesInclude, resolveDirection } from './inclusion.ts';
-export { findFirstSecond, swingArea } from './divergence.ts';
+export { findFirstSecond, pulledToZero, swingArea, swingForce } from './divergence.ts';
 export { findTrends, findUpgrades } from './trend.ts';
 export { findThirdClass } from './marks.ts';
-export { biMinDistance, DEFAULT_ENGINE_OPTIONS, resolveEngineOptions } from './options.ts';
-export type { BiMode, EngineOptions } from './options.ts';
+export { biMinDistance, DEFAULT_ENGINE_OPTIONS, ENGINE_FLAGS, FORCE_METRICS, resolveEngineOptions } from './options.ts';
+export type { BiMode, EngineFlags, EngineOptions, ForceMetric } from './options.ts';
 export { buildSegments, findSegmentEnd, firstThreeOverlap } from './segment.ts';
 export type {
   Analysis,

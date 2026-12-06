@@ -97,9 +97,22 @@ export interface Hub {
   leaveDirection: Direction | 'none';
 }
 
+/**
+ * `1p` is a one-hub (盘整背驰) divergence when first-class points are reserved for trends.
+ * `2s` and `3s` are the quasi second and third class points.
+ */
+export type MarkKind =
+  | 'buy1' | 'sell1' | 'buy2' | 'sell2' | 'buy3' | 'sell3'
+  | 'buy1p' | 'sell1p' | 'buy2s' | 'sell2s' | 'buy3s' | 'sell3s';
+
+export const MARK_KINDS: readonly MarkKind[] = [
+  'buy1', 'buy1p', 'buy2', 'buy2s', 'buy3', 'buy3s',
+  'sell1', 'sell1p', 'sell2', 'sell2s', 'sell3', 'sell3s',
+];
+
 /** A quiet structural label. Not a trade signal. */
 export interface Mark {
-  kind: 'buy1' | 'sell1' | 'buy2' | 'sell2' | 'buy3' | 'sell3';
+  kind: MarkKind;
   time: number;
   price: number;
   hubId: string;
@@ -115,8 +128,10 @@ export interface Divergence {
   basis: 'trend' | 'range';
   enterId: string;
   leaveId: string;
+  /** Force of the two swings under `metric`; the names date from when area was the only measure. */
   enterArea: number;
   leaveArea: number;
+  metric: 'area' | 'peak' | 'slope' | 'volume';
 }
 
 /** A higher-level hub made by expansion of same-level hubs whose [DD, GG] ranges overlap. */

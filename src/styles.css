@@ -499,3 +499,5 @@ html[lang="en"] .verdict-line { font-size: 22px; letter-spacing: 0; }
   .verdict-line { font-size: 22px; }
   .desk.is-focus:not(.is-blank) .focus-verdict { max-width: calc(100% - 28px); font-size: 13px; top: 6px; }
 }
+
+.chip-run { display: contents; }

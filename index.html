@@ -83,8 +83,13 @@
             <button type="button" class="chip" id="opt-bi-old" aria-pressed="true">老笔</button>
             <button type="button" class="chip" id="opt-bi-new" aria-pressed="false">新笔</button>
           </div>
-          <button type="button" class="chip" id="opt-bi-strict" aria-pressed="false">笔端点严格极值</button>
-          <button type="button" class="chip" id="opt-seg-overlap" aria-pressed="false">线段须三笔重叠</button>
+          <span id="opt-flags-structure" class="chip-run"></span>
+        </div>
+
+        <div class="chip-row" role="group" aria-labelledby="force-label">
+          <span id="force-label" class="chip-label">背驰与买卖点</span>
+          <div class="segmented" id="opt-force"></div>
+          <span id="opt-flags-marks" class="chip-run"></span>
         </div>
 
           <button type="button" id="methods-open">研究口径</button>

@@ -50,10 +50,10 @@ export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>):
   const segments = buildSegments(bi, options);
   const biHubs = findHubs(bi, 'bi');
   const segmentHubs = findHubs(segments, 'segment');
-  const biMarks = byTime([...findFirstSecond(bi, biHubs, 'bi', bars), ...findThirdClass(bi, biHubs, 'bi')]);
+  const biMarks = byTime([...findFirstSecond(bi, biHubs, 'bi', bars, options), ...findThirdClass(bi, biHubs, 'bi', options)]);
   const segmentMarks = byTime([
-    ...findFirstSecond(segments, segmentHubs, 'segment', bars),
-    ...findThirdClass(segments, segmentHubs, 'segment'),
+    ...findFirstSecond(segments, segmentHubs, 'segment', bars, options),
+    ...findThirdClass(segments, segmentHubs, 'segment', options),
   ]);
   const biUpgrades = findUpgrades(biHubs, 'bi');
   const segmentUpgrades = findUpgrades(segmentHubs, 'segment');

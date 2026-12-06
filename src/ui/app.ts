@@ -24,7 +24,7 @@ import {
   type QuoteSource,
 } from '../data/quote.ts';
 import { analyze } from '../engine/analyze.ts';
-import type { EngineOptions } from '../engine/options.ts';
+import { ENGINE_FLAGS, FORCE_METRICS, type EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
 import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
 import { exportCsv, exportFileName, exportJson } from './export.ts';
@@ -36,7 +36,7 @@ import { scanCopy, scanLine, scanSymbols, type ScanRow } from './scan.ts';
 import { statsCopy } from './stats-copy.ts';
 import { trendCopy, trendKindName, trendLine, trendStateName, upgradeLine } from './trend-copy.ts';
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
-import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
+import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions, STRUCTURE_FLAGS } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
 import type { Analysis, Bar, Hub, HubLevel, HubUpgrade, Mark, TrendType } from '../engine/types.ts';
 import { formatChange, formatDayNowrap, formatDayRange, formatPercent, formatPrice, formatVolume } from '../format.ts';
@@ -1039,8 +1039,27 @@ export function startDesk(): void {
     must<HTMLElement>('rules-label').textContent = c.group;
     press('opt-bi-old', c.biOld, c.biModeTip, engineOptions.biMode === 'old');
     press('opt-bi-new', c.biNew, c.biModeTip, engineOptions.biMode === 'new');
-    press('opt-bi-strict', c.strictEnd, c.strictEndTip, engineOptions.biStrictEnd);
-    press('opt-seg-overlap', c.segOverlap, c.segOverlapTip, engineOptions.segmentRequireOverlap);
+    must<HTMLElement>('force-label').textContent = c.marksGroup;
+    const chip = (label: string, tip: string, on: boolean, apply: () => void): HTMLButtonElement => {
+      const button = element('button', 'chip', label) as HTMLButtonElement;
+      button.type = 'button';
+      button.title = tip;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.addEventListener('click', apply);
+      return button;
+    };
+    const structure = must<HTMLElement>('opt-flags-structure');
+    const marksRow = must<HTMLElement>('opt-flags-marks');
+    structure.replaceChildren();
+    marksRow.replaceChildren();
+    for (const { key } of ENGINE_FLAGS) {
+      const button = chip(c.flags[key].label, c.flags[key].tip, engineOptions[key], () => setEngineOptions({ ...engineOptions, [key]: !engineOptions[key] }));
+      button.id = `opt-${key}`;
+      (STRUCTURE_FLAGS.includes(key) ? structure : marksRow).append(button);
+    }
+    must<HTMLElement>('opt-force').replaceChildren(
+      ...FORCE_METRICS.map((metric) => chip(c.force[metric], c.forceTip, engineOptions.forceMetric === metric, () => setEngineOptions({ ...engineOptions, forceMetric: metric }))),
+    );
   }
 
   function stopReplayTimer(): void {
@@ -1524,10 +1543,6 @@ export function startDesk(): void {
 
   must<HTMLElement>('opt-bi-old').addEventListener('click', () => setEngineOptions({ ...engineOptions, biMode: 'old' }));
   must<HTMLElement>('opt-bi-new').addEventListener('click', () => setEngineOptions({ ...engineOptions, biMode: 'new' }));
-  must<HTMLElement>('opt-bi-strict').addEventListener('click', () =>
-    setEngineOptions({ ...engineOptions, biStrictEnd: !engineOptions.biStrictEnd }));
-  must<HTMLElement>('opt-seg-overlap').addEventListener('click', () =>
-    setEngineOptions({ ...engineOptions, segmentRequireOverlap: !engineOptions.segmentRequireOverlap }));
 
   marketA.addEventListener('click', () => {
     market = 'ashare';

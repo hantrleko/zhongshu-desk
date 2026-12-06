@@ -1,5 +1,5 @@
 import { TIMEFRAMES, type Timeframe } from '../data/resample.ts';
-import { DEFAULT_ENGINE_OPTIONS, type EngineOptions } from '../engine/options.ts';
+import { DEFAULT_ENGINE_OPTIONS, ENGINE_FLAGS, resolveEngineOptions, type EngineOptions, type ForceMetric } from '../engine/options.ts';
 import type { HubLevel } from '../engine/types.ts';
 import type { Lang } from '../i18n.ts';
 
@@ -30,8 +30,8 @@ export function writeShare(params: URLSearchParams, state: ShareState): URLSearc
   params.set('layers', layers || '-');
   const rules: string[] = [];
   if (state.options.biMode !== DEFAULT_ENGINE_OPTIONS.biMode) rules.push('new');
-  if (state.options.biStrictEnd) rules.push('strict');
-  if (state.options.segmentRequireOverlap) rules.push('overlap');
+  for (const { key, token } of ENGINE_FLAGS) if (state.options[key]) rules.push(token);
+  if (state.options.forceMetric !== DEFAULT_ENGINE_OPTIONS.forceMetric) rules.push(`f-${state.options.forceMetric}`);
   if (rules.length) params.set('rules', rules.join('.'));
   else params.delete('rules');
   params.set('lang', state.lang);
@@ -56,11 +56,10 @@ export function readShare(search: string): Partial<ShareState> {
   const rules = params.get('rules');
   if (rules !== null) {
     const parts = rules.split('.');
-    out.options = {
-      biMode: parts.includes('new') ? 'new' : 'old',
-      biStrictEnd: parts.includes('strict'),
-      segmentRequireOverlap: parts.includes('overlap'),
-    };
+    const flags: Partial<EngineOptions> = {};
+    for (const { key, token } of ENGINE_FLAGS) flags[key] = parts.includes(token);
+    const force = parts.find((part) => part.startsWith('f-'))?.slice(2) as ForceMetric | undefined;
+    out.options = resolveEngineOptions({ ...flags, biMode: parts.includes('new') ? 'new' : 'old', forceMetric: force });
   }
   const lang = params.get('lang');
   if (lang === 'zh' || lang === 'en') out.lang = lang;

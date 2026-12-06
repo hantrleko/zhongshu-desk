@@ -1,3 +1,4 @@
+import { MARK_KINDS, type MarkKind } from '../engine/types.ts';
 import type {
   IPrimitivePaneRenderer,
   IPrimitivePaneView,
@@ -55,7 +56,7 @@ export interface ChartLabels {
   selected: string;
   zg: string;
   zd: string;
-  markNames: Record<'buy1' | 'sell1' | 'buy2' | 'sell2' | 'buy3' | 'sell3', string>;
+  markNames: Record<MarkKind, string>;
   hub: string;
   stroke: string;
   segment: string;
@@ -82,7 +83,7 @@ interface MediaMark {
   pending?: boolean;
 }
 
-const EMPTY_LABELS: ChartLabels = { latest: '', selected: '', zg: 'ZG', zd: 'ZD', markNames: { buy1: '', sell1: '', buy2: '', sell2: '', buy3: '', sell3: '' }, hub: '', stroke: '', segment: '' };
+const EMPTY_LABELS: ChartLabels = { latest: '', selected: '', zg: 'ZG', zd: 'ZD', markNames: Object.fromEntries(MARK_KINDS.map((kind) => [kind, ''])) as Record<MarkKind, string>, hub: '', stroke: '', segment: '' };
 
 class HubRenderer implements IPrimitivePaneRenderer {
   private readonly host: HubPrimitive;
