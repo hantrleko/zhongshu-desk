@@ -218,10 +218,26 @@ export class DeskChart {
     this.referenceLine = null;
     if (price !== undefined && Number.isFinite(price)) {
       this.referenceLine = this.candles.createPriceLine({
-        price, color: '#c8a45c', lineWidth: 1, lineStyle: LineStyle.Dashed,
+        price, color: `rgb(${cssVar('--gold-rgb', '200, 164, 92')})`, lineWidth: 1, lineStyle: LineStyle.Dashed,
         axisLabelVisible: true, title: '',
       });
     }
+  }
+
+  /** Report the visible bar range, as logical indexes, whenever the reader scrolls or zooms. */
+  onVisibleRange(listener: (from: number, to: number) => void): void {
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range) listener(range.from, range.to);
+    });
+  }
+
+  /** Keep the current zoom and move the view so that `index` sits in its middle. */
+  centerOn(index: number): void {
+    const scale = this.chart.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (!range) return;
+    const half = (range.to - range.from) / 2;
+    scale.setVisibleLogicalRange({ from: index - half, to: index + half });
   }
 
   fitRecent(barCount: number): void {
@@ -314,13 +330,37 @@ export class DeskChart {
     this.chart.timeScale().fitContent();
   }
 
-  /** Re-read the up and down colors from CSS, after the color convention is switched. */
+  /** Re-read every color from CSS, after the theme or the up/down convention is switched. */
   setPalette(): void {
     this.up = cssVar('--up', UP);
     this.down = cssVar('--down', DOWN);
-    this.candles.applyOptions(this.candleColors());
+    const bg = cssVar('--bg', '#0d0c0a');
+    const line = cssVar('--line', '#2a2823');
+    const ink = cssVar('--ink-rgb', '236, 230, 216');
+    const gold = cssVar('--gold-rgb', '200, 164, 92');
+    const faint = cssVar('--faint', '#6f6858');
+    const tag = cssVar('--line-strong', '#3a362d');
+    this.chart.applyOptions({
+      layout: { background: { type: ColorType.Solid, color: bg }, textColor: cssVar('--text', '#ece6d8'), panes: { separatorColor: line, separatorHoverColor: tag } },
+      grid: { horzLines: { color: cssVar('--grid', '#1a1916') } },
+      rightPriceScale: { borderColor: line },
+      timeScale: { borderColor: line },
+      crosshair: { vertLine: { color: faint, labelBackgroundColor: tag }, horzLine: { color: faint, labelBackgroundColor: tag } },
+    });
+    this.candles.applyOptions({ ...this.candleColors(), priceLineColor: faint });
+    this.strokes.applyOptions({ color: `rgb(${ink})` });
+    this.openStrokes.applyOptions({ color: `rgba(${ink}, 0.75)` });
+    this.segments.applyOptions({ color: `rgb(${gold})` });
+    this.openSegments.applyOptions({ color: `rgba(${gold}, 0.7)` });
+    this.macdLine?.applyOptions({ color: `rgb(${ink})` });
+    this.macdSignal?.applyOptions({ color: `rgb(${gold})` });
     this.hubs.upColor = this.up;
     this.hubs.downColor = this.down;
+    this.hubs.ink = ink;
+    this.hubs.gold = gold;
+    this.hubs.paper = cssVar('--paper-rgb', '13, 12, 10');
+    this.hubs.refresh();
+    this.placePaneLabels();
   }
 
   /** Rising bars are hollow and falling bars solid, so direction reads without relying on hue alone. */
@@ -336,7 +376,7 @@ export class DeskChart {
     const panes = this.chart.panes();
     const names: Array<Array<{ text: string; color: string }>> = [this.maLegend.map((line) => ({ text: `MA${line.period}`, color: line.color }))];
     if (this.volume) names.push([{ text: 'VOL', color: '#9a9384' }]);
-    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9a9384' }, { text: 'DIF', color: MACD }, { text: 'DEA', color: SIGNAL }]);
+    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9a9384' }, { text: 'DIF', color: `rgb(${cssVar('--ink-rgb', '236, 230, 216')})` }, { text: 'DEA', color: `rgb(${cssVar('--gold-rgb', '200, 164, 92')})` }]);
     const origin = this.container.getBoundingClientRect();
     names.forEach((parts, index) => {
       let label = this.paneLabels[index];

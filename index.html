@@ -74,6 +74,7 @@
         <div class="chip-row" role="group" aria-labelledby="palette-label">
           <span id="palette-label" class="chip-label">配色</span>
           <button type="button" class="chip" id="palette-toggle" aria-pressed="true">红涨绿跌</button>
+          <button type="button" class="chip" id="theme-toggle" aria-pressed="false">宣纸</button>
         </div>
 
         <div class="chip-row" role="group" aria-labelledby="rules-label">
@@ -90,6 +91,7 @@
           </div>
         </details>
         <span id="toolbar-context" class="toolbar-context"></span>
+        <button type="button" class="chip focus-toggle" id="focus-toggle" aria-pressed="false">专注</button>
         <details class="chart-settings tool-menu" id="tool-menu">
           <summary id="tool-menu-label">工具</summary>
           <div class="settings-body">
@@ -130,7 +132,9 @@
         <div class="chart-stage">
           <div id="banner" role="status" hidden></div>
           <div id="chart" role="group" tabindex="-1"></div>
+          <p id="focus-verdict" class="focus-verdict" aria-hidden="true"></p>
         </div>
+        <div id="overview" class="overview" aria-hidden="true"></div>
         <div class="desk-tools" id="desk-tools">
           <button type="button" class="chip" id="replay-toggle" aria-pressed="false">结构回放</button>
           <span class="replay-controls" id="replay-controls" hidden>
@@ -171,6 +175,11 @@
         <p id="select-status" class="visually-hidden" aria-live="polite"></p>
         </div>
         <div id="dock-structure" class="structure-detail">
+        <div class="verdict" id="verdict">
+            <p class="verdict-eyebrow" id="verdict-eyebrow"></p>
+            <p class="verdict-line" id="verdict-line"></p>
+            <p class="verdict-note" id="verdict-note"></p>
+        </div>
         <h2 id="hubs-title" data-i18n="summary">结构研判</h2>
         <div id="callout"></div>
         <h3 id="trend-list-title">走势类型</h3>

@@ -102,15 +102,15 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const width = Math.max(1, Math.round(frame.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(frame.height * scope.verticalPixelRatio));
         const higher = frame.tone === 'higher';
-        ctx.fillStyle = higher ? 'rgba(150, 160, 168, 0.06)' : 'rgba(200, 164, 92, 0.04)';
+        ctx.fillStyle = higher ? `rgba(${this.host.ink}, 0.06)` : `rgba(${this.host.gold}, 0.04)`;
         ctx.fillRect(left, top, width, height);
-        ctx.strokeStyle = higher ? 'rgba(150, 160, 168, 0.55)' : 'rgba(200, 164, 92, 0.6)';
+        ctx.strokeStyle = higher ? `rgba(${this.host.ink}, 0.55)` : `rgba(${this.host.gold}, 0.6)`;
         ctx.setLineDash(higher ? [] : [2 * scope.horizontalPixelRatio, 3 * scope.horizontalPixelRatio]);
         ctx.lineWidth = Math.max(1, scope.verticalPixelRatio);
         ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
         ctx.setLineDash([]);
         if (frame.label && width > 40 * scope.horizontalPixelRatio && height > 16 * scope.verticalPixelRatio) {
-          ctx.fillStyle = higher ? 'rgba(176, 184, 190, 0.9)' : 'rgba(214, 186, 126, 0.9)';
+          ctx.fillStyle = higher ? `rgba(${this.host.ink}, 0.9)` : `rgba(${this.host.gold}, 0.9)`;
           // A frame that starts left of the view keeps its label on screen.
           ctx.fillText(frame.label, Math.max(left, 0) + 6 * scope.horizontalPixelRatio, top + height - 4 * scope.verticalPixelRatio);
         }
@@ -120,7 +120,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const top = Math.round(box.top * scope.verticalPixelRatio);
         const width = Math.max(1, Math.round(box.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(box.height * scope.verticalPixelRatio));
-        ctx.fillStyle = box.selected ? 'rgba(200, 164, 92, 0.30)' : box.latest ? 'rgba(200, 164, 92, 0.20)' : 'rgba(236, 230, 216, 0.07)';
+        ctx.fillStyle = box.selected ? `rgba(${this.host.gold}, 0.30)` : box.latest ? `rgba(${this.host.gold}, 0.20)` : `rgba(${this.host.ink}, 0.07)`;
         ctx.fillRect(left, top, width, height);
       }
     });
@@ -140,7 +140,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const height = Math.max(1, Math.round(box.height * vx));
         // The band is a filled strip closed by two hairlines; only the edges that carry ZG and ZD are drawn.
         const strong = box.selected || box.latest;
-        const edge = box.selected ? '#e6c77c' : box.latest ? 'rgba(200, 164, 92, 0.95)' : 'rgba(236, 230, 216, 0.32)';
+        const edge = box.selected ? `rgb(${this.host.gold})` : box.latest ? `rgba(${this.host.gold}, 0.95)` : `rgba(${this.host.ink}, 0.32)`;
         ctx.fillStyle = edge;
         const hair = Math.max(1, Math.round(vx));
         ctx.fillRect(left, top, width, hair);
@@ -150,14 +150,14 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const tag = parts.join(' · ');
         if (tag && strong && width > 60 * hx && height > 20 * vx) {
           ctx.font = `${Math.round(12 * vx)}px ${this.host.sealFont}`;
-          ctx.fillStyle = 'rgba(230, 199, 124, 0.95)';
+          ctx.fillStyle = `rgba(${this.host.gold}, 0.95)`;
           ctx.fillText(tag, left + 9 * hx, top + 5 * vx);
         }
         if (width > 88 * hx && strong) {
           ctx.font = `${Math.round(11 * vx)}px ${this.host.monoFont}`;
           const zg = `${this.host.labels.zg} ${box.zg.toFixed(2)}`;
           const zd = `${this.host.labels.zd} ${box.zd.toFixed(2)}`;
-          ctx.fillStyle = 'rgba(230, 199, 124, 0.95)';
+          ctx.fillStyle = `rgba(${this.host.gold}, 0.95)`;
           ctx.fillText(zg, left + width - ctx.measureText(zg).width - 6 * hx, top - 15 * vx);
           ctx.fillText(zd, left + width - ctx.measureText(zd).width - 6 * hx, top + height + 4 * vx);
         }
@@ -168,7 +168,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const y = Math.round(mark.y * vx);
         const swing = mark.tone === 'swing';
         // A buy/sell mark is drawn as a small seal: filled once confirmed, outlined while pending.
-        const ink = swing ? 'rgba(236, 230, 216, 0.75)' : mark.anchor === 'below' ? this.host.upColor : this.host.downColor;
+        const ink = swing ? `rgba(${this.host.ink}, 0.75)` : mark.anchor === 'below' ? this.host.upColor : this.host.downColor;
         ctx.font = swing
           ? `${Math.round(11 * vx)}px ${this.host.fontFamily}`
           : `600 ${Math.round(12 * vx)}px ${this.host.sealFont}`;
@@ -189,14 +189,14 @@ class HubRenderer implements IPrimitivePaneRenderer {
         ctx.beginPath();
         ctx.roundRect(boxX + 0.5, boxY + 0.5, boxW, boxH, 2 * vx);
         if (swing) {
-          ctx.fillStyle = 'rgba(13, 12, 10, 0.82)';
+          ctx.fillStyle = `rgba(${this.host.paper}, 0.82)`;
           ctx.fill();
           ctx.setLineDash([3 * hx, 3 * hx]);
           ctx.stroke();
           ctx.setLineDash([]);
-          ctx.fillStyle = 'rgba(236, 230, 216, 0.9)';
+          ctx.fillStyle = `rgba(${this.host.ink}, 0.9)`;
         } else if (mark.pending) {
-          ctx.fillStyle = 'rgba(13, 12, 10, 0.82)';
+          ctx.fillStyle = `rgba(${this.host.paper}, 0.82)`;
           ctx.fill();
           ctx.setLineDash([3 * hx, 2 * hx]);
           ctx.stroke();
@@ -235,6 +235,10 @@ export class HubPrimitive implements ISeriesPrimitive<Time> {
   markDots: MediaMark[] = [];
   frameBoxes: MediaFrame[] = [];
   labels: ChartLabels = EMPTY_LABELS;
+  /** Theme colors as `r, g, b` triples, so each use sets its own opacity. */
+  ink = '236, 230, 216';
+  gold = '200, 164, 92';
+  paper = '13, 12, 10';
   upColor = '#d9483b';
   downColor = '#3fa58a';
   sealFont = 'serif';
@@ -268,6 +272,11 @@ export class HubPrimitive implements ISeriesPrimitive<Time> {
     this.swings = swings;
     this.labels = labels;
     this.fontFamily = fontFamily;
+    this.requestUpdate?.();
+  }
+
+  /** Redraw with the colors currently set on this primitive. */
+  refresh(): void {
     this.requestUpdate?.();
   }
 

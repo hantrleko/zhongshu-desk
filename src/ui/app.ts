@@ -1,3 +1,4 @@
+import { Overview } from '../chart/overview.ts';
 import { buildResearch, validResearchBars } from './research.ts';
 import { researchCopy, researchCommentary, scenarioText, trendTitle, levelPosition, rangeAssessment } from './research-copy.ts';
 import { loadComparison, matchesQuote, type ComparisonRow } from './comparison.ts';
@@ -243,6 +244,7 @@ export function startDesk(): void {
   let mobilePanel: 'chart' | 'watch' | 'dock' = 'chart';
   const watchCache = new Map<string, WatchSnapshot>();
 
+  const overview = new Overview(must<HTMLElement>('overview'), (index) => chart.centerOn(index));
   const chart = new DeskChart(chartHost, (id) => {
     selectedId = selectedId === id ? null : id;
     paint(false);
@@ -314,6 +316,7 @@ export function startDesk(): void {
       .catch(() => undefined);
   }
 
+  chart.onVisibleRange((from, to) => overview.setWindow(from, to));
   let dockTab: 'structure' | 'quote' = 'structure';
   const PALETTE_KEY = 'zhongshu.palette';
   let paletteChoice: 'cn' | 'intl' | null = null;
@@ -324,6 +327,12 @@ export function startDesk(): void {
   let paletteApplied = '';
 
   /** Red-up is the mainland convention, so A-share symbols start with it unless the reader chose otherwise. */
+  const THEME_KEY = 'zhongshu.theme';
+  let theme: 'ink' | 'paper' = 'ink';
+  try {
+    if (localStorage.getItem(THEME_KEY) === 'paper') theme = 'paper';
+  } catch { /* storage is optional */ }
+
   function applyPalette(): void {
     const palette = paletteChoice ?? (market === 'ashare' ? 'cn' : 'intl');
     const chip = must<HTMLButtonElement>('palette-toggle');
@@ -332,9 +341,16 @@ export function startDesk(): void {
     must<HTMLElement>('range-label').textContent = lang === 'zh' ? '视图' : 'View';
     must<HTMLElement>('tool-menu-label').textContent = lang === 'zh' ? '工具' : 'Tools';
     chip.setAttribute('aria-pressed', palette === 'cn' ? 'true' : 'false');
-    if (palette === paletteApplied) return;
-    paletteApplied = palette;
+    const themeChip = must<HTMLButtonElement>('theme-toggle');
+    themeChip.textContent = lang === 'zh' ? '宣纸底色' : 'Paper theme';
+    themeChip.setAttribute('aria-pressed', theme === 'paper' ? 'true' : 'false');
+    const applied = `${palette}/${theme}`;
+    if (applied === paletteApplied) return;
+    paletteApplied = applied;
     document.documentElement.dataset.palette = palette;
+    document.documentElement.dataset.theme = theme;
+    requestAnimationFrame(() => overview.draw());
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'paper' ? '#f4eddd' : '#0d0c0a');
     chart.setPalette();
   }
 
@@ -351,11 +367,37 @@ export function startDesk(): void {
   }
 
   /** The three things to know at a glance: trend type, close against the latest hub, latest mark. */
+  let focus = false;
+
+  function renderFocus(): void {
+    const toggle = must<HTMLButtonElement>('focus-toggle');
+    desk.classList.toggle('is-focus', focus);
+    toggle.setAttribute('aria-pressed', focus ? 'true' : 'false');
+    toggle.textContent = lang === 'zh' ? (focus ? '退出专注' : '专注') : (focus ? 'Exit focus' : 'Focus');
+    toggle.title = lang === 'zh' ? '收起两侧栏，图表铺满（F）' : 'Hide both side panels (F)';
+  }
+
+  /** The verdict is the status strip read aloud: trend first, then where price sits against the latest hub. */
+  function renderVerdict(parts: string[], note: string): void {
+    const zh = lang === 'zh';
+    const line = parts.join(zh ? '，' : ', ');
+    must<HTMLElement>('verdict').hidden = parts.length === 0;
+    must<HTMLElement>('verdict-eyebrow').textContent = zh ? '判词' : 'Reading';
+    must<HTMLElement>('verdict-line').textContent = line;
+    must<HTMLElement>('verdict-note').textContent = note;
+    must<HTMLElement>('focus-verdict').textContent = [line, note].filter(Boolean).join(zh ? ' · ' : ' · ');
+  }
+
   function renderStatusStrip(): void {
     const strip = must<HTMLElement>('status-strip');
     strip.replaceChildren();
-    if (shownBars.length === 0) return;
+    if (shownBars.length === 0) {
+      renderVerdict([], '');
+      return;
+    }
     const zh = lang === 'zh';
+    const verdict: string[] = [];
+    let verdictNote = '';
     const add = (label: string, value: string, tone: 'up' | 'down' | 'flat' | 'none'): void => {
       const item = element('li', `status-pill is-${tone}`);
       item.append(element('span', 'status-label', label), element('strong', undefined, value));
@@ -364,12 +406,14 @@ export function startDesk(): void {
     const trend = activeTrends().at(-1);
     add(zh ? '走势' : 'Trend', trend ? `${trendKindName(trend.kind, lang)} · ${trendStateName(trend.state, lang)}` : (zh ? '未成形' : 'not formed'),
       trend ? (trend.kind === 'up' ? 'up' : trend.kind === 'down' ? 'down' : 'flat') : 'none');
+    verdict.push(trend ? `${trendKindName(trend.kind, lang)}${zh ? '' : ', '}${trendStateName(trend.state, lang)}` : (zh ? '走势未成形' : 'No trend formed'));
     const hub = activeHubs().at(-1);
     const close = shownBars[shownBars.length - 1].close;
     if (hub) {
       const where = close > hub.zg ? 'above' : close < hub.zd ? 'below' : 'inside';
       const words = zh ? { above: '中枢上方', inside: '中枢内', below: '中枢下方' } : { above: 'above hub', inside: 'inside hub', below: 'below hub' };
       add(zh ? '位置' : 'Position', `${words[where]} ${formatPrice(hub.zd)}–${formatPrice(hub.zg)}`, where === 'above' ? 'up' : where === 'below' ? 'down' : 'flat');
+      verdict.push(zh ? `价在${words[where]}` : `price ${words[where]}`);
     } else {
       add(zh ? '位置' : 'Position', zh ? '暂无中枢' : 'no hub yet', 'none');
     }
@@ -379,9 +423,11 @@ export function startDesk(): void {
       const pending = mark.pending ? (zh ? '待确认' : ' pending') : '';
       add(zh ? '最近买卖点' : 'Latest mark', zh ? `${markNames(lang)[mark.kind]}${pending} · ${ago} 根前` : `${markNames(lang)[mark.kind]}${pending} · ${ago} bars ago`,
         mark.kind.startsWith('buy') ? 'up' : 'down');
+      verdictNote = zh ? `${markNames(lang)[mark.kind]}${pending}，${ago} 根 K 线前` : `${markNames(lang)[mark.kind]}${pending}, ${ago} bars ago`;
     } else {
       add(zh ? '最近买卖点' : 'Latest mark', zh ? '无' : 'none', 'none');
     }
+    renderVerdict(verdict, verdictNote);
   }
 
   function renderStats(): void {
@@ -975,6 +1021,8 @@ export function startDesk(): void {
     renderWatchToggle();
     renderDockTabs();
     renderStatusStrip();
+    renderFocus();
+    overview.setData(shownBars, hubs.map((hub, index) => ({ startTime: hub.startTime, endTime: hub.endTime, zg: hub.zg, zd: hub.zd, latest: index === hubs.length - 1 })));
     renderList(hubs, marks);
     if (stage) stage.setAttribute('aria-busy', 'false');
     if (announceSelection) announce();
@@ -1616,8 +1664,28 @@ export function startDesk(): void {
     watchOpen = !watchOpen;
     renderWatchToggle();
   });
+  const toggleFocus = (): void => {
+    focus = !focus;
+    renderFocus();
+  };
+  must<HTMLElement>('focus-toggle').addEventListener('click', toggleFocus);
+  document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (event.ctrlKey || event.metaKey || event.altKey || target?.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === 'f' || event.key === 'F' || (event.key === 'Escape' && focus && !document.querySelector('dialog[open], details[open]'))) {
+      event.preventDefault();
+      toggleFocus();
+    }
+  });
+  must<HTMLElement>('theme-toggle').addEventListener('click', () => {
+    theme = theme === 'paper' ? 'ink' : 'paper';
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch { /* storage is optional */ }
+    applyPalette();
+  });
   must<HTMLElement>('palette-toggle').addEventListener('click', () => {
-    paletteChoice = paletteApplied === 'cn' ? 'intl' : 'cn';
+    paletteChoice = paletteApplied.startsWith('cn') ? 'intl' : 'cn';
     try {
       localStorage.setItem(PALETTE_KEY, paletteChoice);
     } catch { /* storage is optional */ }
