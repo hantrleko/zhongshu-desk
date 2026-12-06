@@ -38,7 +38,7 @@ describe('walk-forward marks', () => {
 describe('mark statistics', () => {
   const series = flat([10, 11, 12, 9, 8, 10, 12]);
   const event = (kind: MarkEvent['kind'], seenIndex: number): MarkEvent =>
-    ({ kind, markTime: seenIndex + 1, seenIndex, seenPrice: series[seenIndex].close, kept: true });
+    ({ kind, markTime: seenIndex + 1, markPrice: 1, seenIndex, seenPrice: series[seenIndex].close, kept: true });
 
   it('measures from the close where the mark appeared, in the mark direction', () => {
     const [buy] = markStats([event('buy1', 0), event('buy1', 2)], series, [2]);

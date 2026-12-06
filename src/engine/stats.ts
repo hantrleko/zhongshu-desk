@@ -6,6 +6,7 @@ export interface MarkEvent {
   kind: Mark['kind'];
   /** Time of the price point the mark sits on. */
   markTime: number;
+  markPrice: number;
   /** Index of the bar on which the mark first showed up; always at or after the mark itself. */
   seenIndex: number;
   /** Close of that bar: the first price a reader could have acted on. */
@@ -41,7 +42,7 @@ export function walkForwardMarks(
       const key = `${mark.kind}@${mark.time}`;
       final.add(key);
       if (!events.has(key)) {
-        events.set(key, { kind: mark.kind, markTime: mark.time, seenIndex: count - 1, seenPrice: bars[count - 1].close, kept: false });
+        events.set(key, { kind: mark.kind, markTime: mark.time, markPrice: mark.price, seenIndex: count - 1, seenPrice: bars[count - 1].close, kept: false });
       }
     }
   }

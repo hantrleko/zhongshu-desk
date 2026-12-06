@@ -501,3 +501,11 @@ html[lang="en"] .verdict-line { font-size: 22px; letter-spacing: 0; }
 }
 
 .chip-run { display: contents; }
+
+.chart-stage.is-linked #chart { bottom: 38%; }
+.chart-higher { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; border-top: 1px solid var(--line-strong); background: var(--bg); }
+.chart-higher[hidden] { display: none; }
+#chart-higher-host { position: absolute; inset: 0; }
+.chart-higher-title { position: absolute; z-index: 3; top: 6px; left: 10px; margin: 0; font-family: var(--serif); font-size: 13px; color: var(--gold-text, var(--gold)); pointer-events: none; }
+.nested-row .seal-ok { color: var(--gold-text, var(--gold)); }
+.nested-row .seal-wait { color: var(--muted); }

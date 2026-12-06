@@ -69,6 +69,7 @@
           <button type="button" class="chip" id="layer-seg" aria-pressed="true" title="线段：由几笔组成的更大一段走势。">线段</button>
           <button type="button" class="chip" id="layer-zs" aria-pressed="true" title="震荡区间（中枢）：价格来回重叠的区域。">震荡区</button>
           <button type="button" class="chip" id="layer-bsp" aria-pressed="true" title="买卖点：结构标注，不是下单信号。">买卖点</button>
+          <button type="button" class="chip" id="layer-ghost" aria-pressed="false">曾现买卖点</button>
           <button type="button" class="chip" id="layer-ma" aria-pressed="false">MA</button>
           <button type="button" class="chip" id="layer-higher" aria-pressed="true">大级别</button>
         </div>
@@ -97,6 +98,7 @@
           </div>
         </details>
         <span id="toolbar-context" class="toolbar-context"></span>
+        <button type="button" class="chip focus-toggle" id="linked-toggle" aria-pressed="false">联动</button>
         <button type="button" class="chip focus-toggle" id="focus-toggle" aria-pressed="false">专注</button>
         <details class="chart-settings tool-menu" id="tool-menu">
           <summary id="tool-menu-label">工具</summary>
@@ -105,6 +107,9 @@
             <button type="button" class="chip" id="share-link">复制链接</button>
             <button type="button" class="chip" id="export-csv">导出 CSV</button>
             <button type="button" class="chip" id="export-json">导出 JSON</button>
+            <button type="button" class="chip" id="export-summary">复制结构摘要</button>
+            <button type="button" class="chip" id="import-csv">导入本地 CSV</button>
+            <input type="file" id="import-file" accept=".csv,.txt,text/csv" hidden />
           </div>
         </details>
       </div>
@@ -138,6 +143,10 @@
         <div class="chart-stage">
           <div id="banner" role="status" hidden></div>
           <div id="chart" role="group" tabindex="-1"></div>
+          <div id="chart-higher" class="chart-higher" hidden>
+            <p id="chart-higher-title" class="chart-higher-title"></p>
+            <div id="chart-higher-host"></div>
+          </div>
           <p id="focus-verdict" class="focus-verdict" aria-hidden="true"></p>
         </div>
         <div id="overview" class="overview" aria-hidden="true"></div>
@@ -190,6 +199,8 @@
         <div id="callout"></div>
         <h3 id="trend-list-title">走势类型</h3>
         <ol id="trend-list" class="trend-list"></ol>
+        <h3 id="nested-title" hidden>区间套</h3>
+        <ol id="nested-list" class="trend-list" hidden></ol>
         <h3 id="hub-list-title" data-i18n="hubListTitle">震荡区间</h3>
         <div id="hub-list"></div>
         <div class="stats-head">

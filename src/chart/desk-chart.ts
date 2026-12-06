@@ -43,6 +43,9 @@ export interface ChartOverlayInput {
   fontFamily: string;
   swings?: DrawnMark[];
   frames?: DrawnFrame[];
+  /** Marks that showed up while bars arrived and are gone now. Drawn dashed, with `ghostPrefix`. */
+  ghosts?: Array<Pick<Mark, 'kind' | 'time' | 'price'>>;
+  ghostPrefix?: string;
 }
 
 /** Marks that land on the same point share one label, e.g. a second and third class buy. */
@@ -119,6 +122,7 @@ export class DeskChart {
   private lineToken = '';
   private referenceLine: IPriceLine | null = null;
   private barTimes: number[] = [];
+  private barCloses: number[] = [];
   private up = UP;
   private down = DOWN;
   private readonly paneLabels: HTMLElement[] = [];
@@ -231,6 +235,31 @@ export class DeskChart {
     });
   }
 
+  /** Report the bar time under the reader's own crosshair, or null when it leaves the chart. */
+  onCrosshair(listener: (time: number | null) => void): void {
+    this.chart.subscribeCrosshairMove((param) => {
+      if (!param.sourceEvent && param.time !== undefined) return;
+      listener(typeof param.time === 'number' ? param.time : null);
+    });
+  }
+
+  /** Put the crosshair on the bar that covers `time`, scrolling there when it is off screen. */
+  pointAt(time: number | null): void {
+    if (time === null || this.barTimes.length === 0) {
+      this.chart.clearCrosshairPosition();
+      return;
+    }
+    let index = -1;
+    for (let i = 0; i < this.barTimes.length && this.barTimes[i] <= time; i += 1) index = i;
+    if (index < 0) {
+      this.chart.clearCrosshairPosition();
+      return;
+    }
+    const range = this.chart.timeScale().getVisibleLogicalRange();
+    if (range && (index < range.from || index > range.to)) this.centerOn(index);
+    this.chart.setCrosshairPosition(this.barCloses[index], this.barTimes[index] as UTCTimestamp, this.candles);
+  }
+
   /** Keep the current zoom and move the view so that `index` sits in its middle. */
   centerOn(index: number): void {
     const scale = this.chart.timeScale();
@@ -258,6 +287,7 @@ export class DeskChart {
     if (changed) {
       this.token = token;
       this.barTimes = input.bars.map(bar => bar.time);
+      this.barCloses = input.bars.map(bar => bar.close);
       this.candles.setData(
         input.bars.map((bar) => ({
           time: stamp(bar.time),
@@ -308,7 +338,16 @@ export class DeskChart {
         latest: hub.id === latestId,
         selected: hub.id === input.selectedId,
       })),
-      drawnMarks(input.marks, input.labels),
+      [
+        ...drawnMarks(input.marks, input.labels),
+        ...(input.ghosts ?? []).map((ghost) => ({
+          time: ghost.time,
+          price: ghost.price,
+          label: `${input.ghostPrefix ?? ''}${markChartLabel(ghost.kind, input.labels.markNames)}`,
+          anchor: markAnchor(ghost.kind),
+          pending: true,
+        })),
+      ],
       input.labels,
       input.fontFamily,
       swings,

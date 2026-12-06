@@ -26,7 +26,10 @@ import {
 import { analyze, levelView } from '../engine/analyze.ts';
 import { ENGINE_FLAGS, FORCE_METRICS, type EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
-import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
+import { higherBands, higherCopy, higherTimeframe, nestedCopy } from './higher-level.ts';
+import { findNested } from '../engine/nested.ts';
+import { parseCsvBars } from '../data/csv.ts';
+import { structureSummary } from './summary.ts';
 import { exportCsv, exportFileName, exportJson } from './export.ts';
 import { clampReplay, replayCopy, replayDelta, replayLine, replayStart } from './replay.ts';
 import { readShare, writeShare } from './share.ts';
@@ -358,6 +361,7 @@ export function startDesk(): void {
     requestAnimationFrame(() => overview.draw());
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'paper' ? '#f4eddd' : '#0d0c0a');
     chart.setPalette();
+    higherChart?.setPalette();
   }
 
 
@@ -374,6 +378,114 @@ export function startDesk(): void {
 
   /** The three things to know at a glance: trend type, close against the latest hub, latest mark. */
   let focus = false;
+
+  let imported: { name: string; bars: Bar[] } | null = null;
+  let showGhosts = false;
+  let ghosts: Array<Pick<Mark, 'kind' | 'time' | 'price'>> | null = null;
+  let linked = false;
+  let higherChart: DeskChart | null = null;
+
+  /** Higher-timeframe bars up to the last shown bar, so replay never sees ahead. */
+  function higherShown(): Bar[] {
+    const last = shownBars[shownBars.length - 1];
+    if (!last) return [];
+    return higherBars.filter((bar) => bar.time <= last.time);
+  }
+
+  function higherAnalysis(bars: Bar[]): Analysis | null {
+    if (bars.length === 0) return null;
+    try {
+      return analyze(bars, engineOptions);
+    } catch {
+      return null;
+    }
+  }
+
+  /** 区间套 list in the dock, and the linked higher-timeframe chart under the main one. */
+  function renderNested(): void {
+    const higher = higherTimeframe(shownTimeframe());
+    const title = must<HTMLElement>('nested-title');
+    const list = must<HTMLElement>('nested-list');
+    const toggle = must<HTMLButtonElement>('linked-toggle');
+    const pane = must<HTMLElement>('chart-higher');
+    const bars = higher ? higherShown() : [];
+    const upper = higherAnalysis(bars);
+    const c = higher ? nestedCopy(lang, higher, shownTimeframe()) : null;
+    toggle.textContent = lang === 'zh' ? '联动' : 'Linked';
+    toggle.title = c ? c.linkedTip : lang === 'zh' ? '周线图没有更大的级别' : 'A weekly chart has no higher level';
+    toggle.disabled = !higher;
+    toggle.setAttribute('aria-pressed', linked ? 'true' : 'false');
+    const show = linked && higher !== null && upper !== null;
+    pane.hidden = !show;
+    must<HTMLElement>('chart').parentElement?.classList.toggle('is-linked', show);
+    title.hidden = !c || !upper;
+    list.hidden = title.hidden;
+    if (!c || !upper) return;
+    title.textContent = c.title;
+    const names = markNames(lang);
+    const nested = findNested(bars, upper, analysis.biMarks);
+    list.replaceChildren(
+      ...(nested.length === 0
+        ? [element('li', 'meta', c.empty)]
+        : nested.slice(-4).reverse().map((item) => {
+            const row = element('li', 'trend-row nested-row');
+            row.append(element('strong', undefined, `${higherCopy(lang, higher).frame.replace(/中枢| hub/, '')} ${names[item.higher.kind]} ${formatPrice(item.higher.price)}`));
+            row.append(element('div', item.lower ? 'meta seal-ok' : 'meta seal-wait', item.lower
+              ? `${c.confirmed} · ${names[item.lower.kind]} ${formatPrice(item.lower.price)} · ${formatDayNowrap(item.lower.time)}`
+              : c.waiting));
+            row.append(element('div', 'meta', formatDayNowrap(item.higher.time)));
+            return row;
+          })),
+    );
+    if (!show) return;
+    must<HTMLElement>('chart-higher-title').textContent = c.paneTitle;
+    if (!higherChart) {
+      higherChart = new DeskChart(must<HTMLElement>('chart-higher-host'), () => undefined);
+      const other = higherChart;
+      other.onCrosshair((time) => chart.pointAt(time));
+      chart.onCrosshair((time) => other.pointAt(time));
+    }
+    const labelSet = labels();
+    higherChart.setLocale(lang === 'zh' ? 'zh-Hans' : 'en-US');
+    higherChart.setSeries({ bars, bi: upper.bi, segments: [], fit: false, ma: [], volume: [], macd: [] });
+    higherChart.setOverlay({
+      hubs: upper.biHubs,
+      marks: upper.biMarks,
+      selectedId: null,
+      labels: labelSet,
+      fontFamily: getComputedStyle(document.body).fontFamily || 'sans-serif',
+      swings: [],
+      frames: [],
+    });
+  }
+
+  /** Marks that appeared on some earlier bar and are no longer in the final reading. */
+  function goneMarks(): Array<Pick<Mark, 'kind' | 'time' | 'price'>> {
+    if (!showGhosts) return [];
+    if (!ghosts) {
+      ghosts = walkForwardMarks(shownBars, level, engineOptions)
+        .filter((event) => !event.kept)
+        .map((event) => ({ kind: event.kind, time: event.markTime, price: event.markPrice }));
+    }
+    return ghosts;
+  }
+
+  function renderExtras(): void {
+    const zh = lang === 'zh';
+    const ghost = must<HTMLButtonElement>('layer-ghost');
+    ghost.textContent = zh ? '曾现买卖点' : 'Vanished marks';
+    ghost.title = zh
+      ? '逐根 K 线推进时出现过、后来又消失或移走的买卖点，虚线框加“曾”字。数据长时计算要几秒。'
+      : 'Marks that appeared as bars arrived and later vanished or moved. Dashed, prefixed “was”. Long histories take a few seconds.';
+    ghost.setAttribute('aria-pressed', showGhosts ? 'true' : 'false');
+    const summary = must<HTMLButtonElement>('export-summary');
+    if (summary.dataset.done !== '1') summary.textContent = zh ? '复制结构摘要' : 'Copy structure summary';
+    summary.disabled = shownBars.length === 0;
+    must<HTMLButtonElement>('import-csv').textContent = zh ? '导入本地 CSV' : 'Import local CSV';
+    must<HTMLButtonElement>('import-csv').title = zh
+      ? '列：日期、开、高、低、收、量（可选），中英文表头都认。文件只在浏览器里读取，不上传。'
+      : 'Columns: date, open, high, low, close, optional volume. The file is read in the browser and never uploaded.';
+  }
 
   function renderFocus(): void {
     const toggle = must<HTMLButtonElement>('focus-toggle');
@@ -522,6 +634,10 @@ export function startDesk(): void {
   }
 
   function currentFixture(): Fixture {
+    if (imported) {
+      const blurb = lang === 'zh' ? `本地文件，${imported.bars.length} 根 K 线，只在这台设备的浏览器里读取。` : `Local file, ${imported.bars.length} bars, read only in this browser.`;
+      return { id: imported.name, title: { zh: imported.name, en: imported.name }, blurb: { zh: blurb, en: blurb }, turns: [], bars: imported.bars };
+    }
     return fixtureById(fixtureId) ?? fixtures[0];
   }
 
@@ -693,6 +809,7 @@ export function startDesk(): void {
   function showBars(fit: boolean): void {
     shownBars = replayCount === null ? fullBars : fullBars.slice(0, replayCount);
     stats = null;
+    ghosts = null;
     chart.setReferenceLevel();
     selectedLevel = null;
     try {
@@ -1022,11 +1139,15 @@ export function startDesk(): void {
       fontFamily: getComputedStyle(document.body).fontFamily || 'sans-serif',
       swings: structureSwingLabels(visible.bi, visible.segments, labelSet),
       frames: chartFrames(),
+      ghosts: layers.bsp ? goneMarks() : [],
+      ghostPrefix: lang === 'zh' ? '曾·' : 'was ',
     });
     renderState(latest, reading);
     renderResearch(latest);
     renderComparison();
+    renderExtras();
     renderTrends();
+    renderNested();
     renderStats();
     applyPalette();
     renderHeadQuote();
@@ -1544,6 +1665,55 @@ export function startDesk(): void {
   layerSeg.addEventListener('click', () => setLayers({ ...layers, seg: !layers.seg }));
   layerZs.addEventListener('click', () => setLayers({ ...layers, zs: !layers.zs }));
   layerBsp.addEventListener('click', () => setLayers({ ...layers, bsp: !layers.bsp }));
+  must<HTMLElement>('layer-ghost').addEventListener('click', () => {
+    showGhosts = !showGhosts;
+    paint(false);
+  });
+  must<HTMLElement>('export-summary').addEventListener('click', (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const body = structureSummary({ symbol: exportName(), timeframe: shownTimeframe(), level, bars: shownBars, analysis, options: engineOptions }, lang);
+    const done = (): void => {
+      button.dataset.done = '1';
+      button.textContent = lang === 'zh' ? '摘要已复制' : 'Summary copied';
+      window.setTimeout(() => {
+        delete button.dataset.done;
+        renderExtras();
+      }, 1600);
+    };
+    const fallback = (): void => download(`${exportFileName(exportName(), shownTimeframe(), 'csv').replace(/\.csv$/, '')}.txt`, body, 'text/plain;charset=utf-8');
+    if (navigator.clipboard) void navigator.clipboard.writeText(body).then(done, fallback);
+    else fallback();
+  });
+  const importFile = must<HTMLInputElement>('import-file');
+  must<HTMLElement>('import-csv').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', () => {
+    const file = importFile.files?.[0];
+    importFile.value = '';
+    if (!file) return;
+    void file.text().then((body) => {
+      const { bars, skipped } = parseCsvBars(body);
+      const zh = lang === 'zh';
+      if (bars.length < 30) {
+        window.alert(zh
+          ? `读不出足够的 K 线（读到 ${bars.length} 根，跳过 ${skipped} 行）。需要日期、开、高、低、收五列，至少 30 根。`
+          : `Not enough bars (${bars.length} read, ${skipped} rows skipped). Needs date, open, high, low, close and at least 30 bars.`);
+        return;
+      }
+      try {
+        analyze(bars, engineOptions);
+      } catch {
+        window.alert(zh ? '这份数据没通过校验，无法分析。' : 'This data failed validation.');
+        return;
+      }
+      requestSerial += 1;
+      comparisonRows = [];
+      failedSymbol = null;
+      notice = { kind: 'none' };
+      imported = { name: file.name.replace(/\.[^.]+$/, ''), bars };
+      must<HTMLDetailsElement>('tool-menu').open = false;
+      adoptLesson(bars, true);
+    });
+  });
   layerMa.addEventListener('click', () => {
     showMa = !showMa;
     paint(false);
@@ -1703,12 +1873,22 @@ export function startDesk(): void {
     renderFocus();
   };
   must<HTMLElement>('focus-toggle').addEventListener('click', toggleFocus);
+  const toggleLinked = (): void => {
+    if (higherTimeframe(shownTimeframe()) === null) return;
+    linked = !linked;
+    paint(false);
+  };
+  must<HTMLElement>('linked-toggle').addEventListener('click', toggleLinked);
   document.addEventListener('keydown', (event) => {
     const target = event.target as HTMLElement | null;
     if (event.ctrlKey || event.metaKey || event.altKey || target?.closest('input, textarea, select, [contenteditable]')) return;
     if (event.key === 'f' || event.key === 'F' || (event.key === 'Escape' && focus && !document.querySelector('dialog[open], details[open]'))) {
       event.preventDefault();
       toggleFocus();
+    }
+    if (event.key === 'l' || event.key === 'L') {
+      event.preventDefault();
+      toggleLinked();
     }
   });
   must<HTMLElement>('theme-toggle').addEventListener('click', () => {

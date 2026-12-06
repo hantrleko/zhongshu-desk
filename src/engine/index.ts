@@ -1,3 +1,5 @@
+export { findNested } from './nested.ts';
+export type { Nested } from './nested.ts';
 export { analyze, assertSeries, buildSuperSegments, levelView, SeriesError } from './analyze.ts';
 export { BI_MIN_CENTER_DISTANCE, buildBi, canFormBi } from './bi.ts';
 export { findFractals } from './fractal.ts';

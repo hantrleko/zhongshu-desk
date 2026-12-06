@@ -67,6 +67,39 @@ const NAMES: Record<Lang, Record<Timeframe, string>> = {
   en: { '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', D: 'Daily', W: 'Weekly' },
 };
 
+export function nestedCopy(lang: Lang, higher: Timeframe, lower: Timeframe): {
+  title: string;
+  empty: string;
+  linked: string;
+  linkedTip: string;
+  paneTitle: string;
+  confirmed: string;
+  waiting: string;
+} {
+  const up = NAMES[lang][higher];
+  const down = NAMES[lang][lower];
+  if (lang === 'zh') {
+    return {
+      title: `区间套 · ${up}背驰段内看${down}`,
+      empty: `${up}笔级别目前没有背驰点。`,
+      linked: '联动',
+      linkedTip: `在下方并排显示${up}图，十字线联动（L）`,
+      paneTitle: `${up} · 笔中枢与买卖点`,
+      confirmed: `${down}同向背驰已出现`,
+      waiting: `${down}尚未出现同向背驰`,
+    };
+  }
+  return {
+    title: `Nested intervals · ${down} inside ${up} divergence`,
+    empty: `No divergence point on ${up} strokes yet.`,
+    linked: 'Linked',
+    linkedTip: `Show the ${up} chart below with a linked crosshair (L)`,
+    paneTitle: `${up} · stroke hubs and marks`,
+    confirmed: `${down} divergence on the same side is in`,
+    waiting: `no ${down} divergence on the same side yet`,
+  };
+}
+
 export function higherCopy(lang: Lang, higher: Timeframe | null): { chip: string; tip: string; frame: string } {
   const name = higher ? NAMES[lang][higher] : '';
   if (lang === 'zh') {
