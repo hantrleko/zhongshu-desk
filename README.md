@@ -88,6 +88,7 @@ VITE_BASE=/your-repo/ npm run build
 8. **二买 / 二卖**。一买之后先反弹一段，再回落一段；回落不破一买的低点，就在回落的低点标二买。二卖对称。二买和三买落在同一点时，图上合成一个标签。
 9. **中枢扩展**。相邻的同级中枢，波动区间 [DD, GG] 有正宽度重叠，就合成一个高一级中枢，区间取这些波动区间的公共部分。后面的中枢只要还和这个公共部分重叠就继续并入。图上用金色细框画出，清单里在对应中枢下注明。
 10. **走势类型**。扩展合并后的中枢算一个。连续两个以上、后一个整体高于前一个（DD 高于前一个的 GG）是上涨；整体低于是下跌；其余是围绕一个中枢的盘整。每个中枢只属于一个走势类型。后面还有走势类型的记为已完成；最后一个若在它最后的中枢上已经出现逆向的一类买卖点，记为“已出现背驰，可能完成”，否则记为未完成。
+11. **多级别联立**。图层里的「大级别」把上一级别的笔中枢叠画到当前图上，蓝色细框，区间是该中枢的 ZD–ZG，用来做区间套。对应关系：5 分钟看 30 分钟，15 分钟看 60 分钟，30 和 60 分钟看日线，日线看周线，周线没有上一级。样例数据的周线由日线合成；公开行情会另取一份上一级别的 K 线，取不到就不画。
 
 **可调口径**。图表设置里的「结构口径」有三个开关，默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。
 
@@ -187,6 +188,7 @@ The engine is `src/engine/`. The in-app methods note states the same rules.
 8. **Second-class labels.** After a first-class buy, a rebound and then a pullback that holds above the first-class low is the second-class buy, at the pullback low. Sells mirror this. A second and third class label on the same point share one chart label.
 9. **Hub expansion.** Neighbouring same-level hubs whose fluctuation ranges [DD, GG] overlap by a positive width merge into one higher-level hub whose band is the shared part of those ranges. A later hub joins while it still overlaps that band. The chart draws it as a thin gold frame and the list notes it under each member hub.
 10. **Trend types.** Hubs merged by expansion count as one. Two or more in a row, each wholly above the one before (DD above the previous GG), are an uptrend; wholly below, a downtrend; anything else is a consolidation around one hub. A hub belongs to one trend type. A trend type followed by another is finished; the last one is “divergence seen, may be finished” when its final hub already carries a first-class mark against it, otherwise unfinished.
+11. **Multi-level overlay.** The “Higher level” layer draws the stroke hubs of the level above onto the current chart as thin blue frames spanning that hub's ZD–ZG, for nested-interval reading. Mapping: 5m uses 30m, 15m uses 1h, 30m and 1h use daily, daily uses weekly, weekly has none. Lesson weekly bars are resampled from daily; live symbols fetch a second series for the higher level and draw nothing if it is unavailable.
 
 **Adjustable rules.** “Structure rules” in chart settings has three switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap.
 

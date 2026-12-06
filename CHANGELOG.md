@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+
+- 新增多级别联立：把上一级别的笔中枢以蓝色细框叠画到当前图上，可在图层里开关。
+
+- Added the multi-level overlay: stroke hubs of the level above are drawn on the current chart as thin blue frames, with a layer switch.
+
 ## 1.8.0
 
 - 新增中枢扩展：相邻同级中枢波动区间重叠时合成高一级中枢，图上以金色细框显示。

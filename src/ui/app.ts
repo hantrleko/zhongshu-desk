@@ -25,6 +25,7 @@ import {
 import { analyze } from '../engine/analyze.ts';
 import type { EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
+import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
 import { trendCopy, trendLine, upgradeLine } from './trend-copy.ts';
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
@@ -198,6 +199,9 @@ export function startDesk(): void {
   let level: HubLevel = 'bi';
   let layers = { bi: true, seg: true, zs: true, bsp: true };
   let showMa = true;
+  let showHigher = true;
+  let higherBars: Bar[] = [];
+  let higherSerial = 0;
   let selectedId: string | null = null;
   let rawBars: Bar[] = [];
   let shownBars: Bar[] = [];
@@ -238,7 +242,7 @@ export function startDesk(): void {
   function chartFrames(): DrawnFrame[] {
     if (!layers.zs) return [];
     const label = trendCopy(lang).upgradeFrame;
-    return activeUpgrades().map((item) => ({
+    const frames: DrawnFrame[] = activeUpgrades().map((item) => ({
       startTime: item.startTime,
       endTime: item.endTime,
       high: item.high,
@@ -246,6 +250,40 @@ export function startDesk(): void {
       label,
       tone: 'upgrade',
     }));
+    const higher = higherTimeframe(shownTimeframe());
+    if (showHigher && higher && higherBars.length > 0) {
+      const frame = higherCopy(lang, higher).frame;
+      for (const band of higherBands(higherBars, shownBars, engineOptions)) {
+        frames.push({ startTime: band.startTime, endTime: band.endTime, high: band.high, low: band.low, label: frame, tone: 'higher' });
+      }
+    }
+    return frames;
+  }
+
+  /** Bars of the level above the shown one: resampled for lessons, a second quote for live symbols. */
+  function refreshHigher(): void {
+    const serial = ++higherSerial;
+    higherBars = [];
+    const higher = higherTimeframe(shownTimeframe());
+    if (!higher) return;
+    if (!live) {
+      if (higher === 'W') higherBars = applyTimeframe(rawBars, 'W');
+      return;
+    }
+    const row = comparisonRows.find((item) => item.timeframe === higher);
+    if (row?.status === 'ready') {
+      higherBars = row.quote.bars;
+      return;
+    }
+    if (higher === 'D' || higher === 'W') return;
+    const symbol = live.symbol;
+    void fetchPublicQuote(symbol, higher)
+      .then((quote) => {
+        if (serial !== higherSerial || !matchesQuote(quote, symbol, higher)) return;
+        higherBars = quote.bars;
+        paint(false);
+      })
+      .catch(() => undefined);
   }
 
   function renderTrends(): void {
@@ -433,6 +471,7 @@ export function startDesk(): void {
     shownBars = live ? rawBars.map(bar => ({ ...bar })) : applyTimeframe(rawBars, shownTimeframe());
     chart.setReferenceLevel();
     selectedLevel = null;
+    refreshHigher();
     try {
       analysis = analyze(shownBars, engineOptions);
     } catch (error) {
@@ -649,6 +688,12 @@ export function startDesk(): void {
     layerZs.setAttribute('aria-pressed', layers.zs ? 'true' : 'false');
     layerBsp.setAttribute('aria-pressed', layers.bsp ? 'true' : 'false');
     layerMa.setAttribute('aria-pressed', showMa ? 'true' : 'false');
+    const higherChip = must<HTMLButtonElement>('layer-higher');
+    const higherText = higherCopy(lang, higherTimeframe(shownTimeframe()));
+    higherChip.textContent = higherText.chip;
+    higherChip.title = higherText.tip;
+    higherChip.disabled = higherTimeframe(shownTimeframe()) === null;
+    higherChip.setAttribute('aria-pressed', showHigher ? 'true' : 'false');
     renderRules();
     levelBi.setAttribute('aria-pressed', level === 'bi' ? 'true' : 'false');
     levelSeg.setAttribute('aria-pressed', level === 'segment' ? 'true' : 'false');
@@ -1024,6 +1069,10 @@ export function startDesk(): void {
       void loadComparison(quote, fetchPublicQuote, (row) => {
         comparisonRows = comparisonRows.map(previous => previous.timeframe === row.timeframe ? row : previous);
         renderComparison();
+        if (row.status === 'ready' && row.timeframe === higherTimeframe(shownTimeframe()) && higherBars.length === 0) {
+          higherBars = row.quote.bars;
+          paint(false);
+        }
       }, () => serial === requestSerial);
     } catch (error) {
       if (serial !== requestSerial) return;
@@ -1091,6 +1140,10 @@ export function startDesk(): void {
   layerBsp.addEventListener('click', () => setLayers({ ...layers, bsp: !layers.bsp }));
   layerMa.addEventListener('click', () => {
     showMa = !showMa;
+    paint(false);
+  });
+  must<HTMLElement>('layer-higher').addEventListener('click', () => {
+    showHigher = !showHigher;
     paint(false);
   });
 
