@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0
+
+- 新增「结构口径」开关：老笔 / 新笔、笔端点严格极值、线段须三笔重叠。默认保持原行为，选择保存在浏览器本地。
+- README 的笔和线段说明改为与实现一致：写明放宽的笔终点规则和缺口线段的反向确认。
+- 行情请求的超时现在覆盖响应体，响应体迟迟不到也会切到下一个数据源。
+- 更新开发依赖以消除 npm audit 告警。
+
+- Added “Structure rules” switches: old / new stroke, strict stroke ends, and segment needs overlap. Defaults keep the previous behaviour; the choice is stored in the browser.
+- README stroke and segment rules now match the implementation, including the relaxed stroke-end rule and reverse confirmation of gapped segments.
+- The quote timeout now covers the response body, so a stalled body falls through to the next source.
+- Updated dev dependencies to clear npm audit findings.
+
 ## 1.5.0
 
 - 修复笔在真实行情上中途停摆：端点允许并列极值（并列取后一个分型），反向分型比当前笔起点更极值时回溯改写前一笔，被后续 K 线永久越过的端点丢弃重试。任意输入都能把笔算到序列末尾，线段、中枢和三买三卖不再缺失。

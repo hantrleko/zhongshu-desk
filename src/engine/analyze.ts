@@ -3,6 +3,7 @@ import { findFractals } from './fractal.ts';
 import { findHubs } from './hub.ts';
 import { mergeInclusion } from './inclusion.ts';
 import { findThirdClass } from './marks.ts';
+import { resolveEngineOptions, type EngineOptions } from './options.ts';
 import { buildSegments } from './segment.ts';
 import type { Analysis, Bar } from './types.ts';
 
@@ -34,12 +35,13 @@ export function assertSeries(bars: readonly Bar[]): void {
 }
 
 /** Run the whole desk engine. An empty series is valid and simply has no hub. */
-export function analyze(bars: readonly Bar[]): Analysis {
+export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>): Analysis {
   assertSeries(bars);
+  const options = resolveEngineOptions(partial);
   const merged = mergeInclusion(bars);
   const fractals = findFractals(merged);
-  const bi = buildBi(fractals, merged);
-  const segments = buildSegments(bi);
+  const bi = buildBi(fractals, merged, options);
+  const segments = buildSegments(bi, options);
   const biHubs = findHubs(bi, 'bi');
   const segmentHubs = findHubs(segments, 'segment');
   return {

@@ -5,7 +5,9 @@ export { findHubs } from './hub.ts';
 export type { Swing } from './hub.ts';
 export { mergeInclusion, rangesInclude, resolveDirection } from './inclusion.ts';
 export { findThirdClass } from './marks.ts';
-export { buildSegments, findSegmentEnd } from './segment.ts';
+export { biMinDistance, DEFAULT_ENGINE_OPTIONS, resolveEngineOptions } from './options.ts';
+export type { BiMode, EngineOptions } from './options.ts';
+export { buildSegments, findSegmentEnd, firstThreeOverlap } from './segment.ts';
 export type {
   Analysis,
   Bar,

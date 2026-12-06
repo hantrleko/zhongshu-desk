@@ -524,18 +524,28 @@ function finishQuote(
 
 async function fetchText(url: string, fetchImpl: typeof fetch, timeoutMs = TIMEOUT_MS): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = (): QuoteError => new QuoteError(`timed out after ${timeoutMs / 1000}s`, [url]);
+  // The deadline covers the body as well as the headers, so a slow body still falls through to the next source.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(timedOut());
+    }, timeoutMs);
+  });
+  const request = (async (): Promise<string> => {
     const response = await fetchImpl(url, {
       signal: controller.signal,
       headers: { Accept: 'application/json,text/csv,text/plain' },
     });
     if (!response.ok) throw new QuoteError(`HTTP ${response.status}`, [url]);
-    return response.text();
+    return await response.text();
+  })();
+  request.catch(() => undefined);
+  try {
+    return await Promise.race([request, deadline]);
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new QuoteError(`timed out after ${timeoutMs / 1000}s`, [url]);
-    }
+    if (error instanceof DOMException && error.name === 'AbortError') throw timedOut();
     throw error;
   } finally {
     clearTimeout(timer);

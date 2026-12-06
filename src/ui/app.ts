@@ -23,6 +23,8 @@ import {
   type QuoteSource,
 } from '../data/quote.ts';
 import { analyze } from '../engine/analyze.ts';
+import type { EngineOptions } from '../engine/options.ts';
+import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
 import type { Analysis, Bar, Hub, HubLevel, Mark } from '../engine/types.ts';
 import { formatChange, formatDayNowrap, formatDayRange, formatPercent, formatPrice, formatVolume } from '../format.ts';
@@ -68,6 +70,14 @@ function readStoredSymbol(): string {
     return localStorage.getItem(SYMBOL_STORAGE_KEY)?.trim() ?? '';
   } catch {
     return '';
+  }
+}
+
+function readStoredOptions(): EngineOptions {
+  try {
+    return parseStoredOptions(localStorage.getItem(ENGINE_STORAGE_KEY));
+  } catch {
+    return parseStoredOptions(null);
   }
 }
 
@@ -188,7 +198,8 @@ export function startDesk(): void {
   let selectedId: string | null = null;
   let rawBars: Bar[] = [];
   let shownBars: Bar[] = [];
-  let analysis: Analysis = analyze(rawBars);
+  let engineOptions: EngineOptions = readStoredOptions();
+  let analysis: Analysis = analyze(rawBars, engineOptions);
   let requestSerial = 0;
   let fitNext = true;
   let failedSymbol: string | null = null;
@@ -381,7 +392,7 @@ export function startDesk(): void {
     chart.setReferenceLevel();
     selectedLevel = null;
     try {
-      analysis = analyze(shownBars);
+      analysis = analyze(shownBars, engineOptions);
     } catch (error) {
       notice = { kind: 'fail', headline: 'raw', reasons: [error instanceof Error ? error.message : 'failed'] };
       renderBanner();
@@ -596,6 +607,7 @@ export function startDesk(): void {
     layerZs.setAttribute('aria-pressed', layers.zs ? 'true' : 'false');
     layerBsp.setAttribute('aria-pressed', layers.bsp ? 'true' : 'false');
     layerMa.setAttribute('aria-pressed', showMa ? 'true' : 'false');
+    renderRules();
     levelBi.setAttribute('aria-pressed', level === 'bi' ? 'true' : 'false');
     levelSeg.setAttribute('aria-pressed', level === 'segment' ? 'true' : 'false');
     marketA.setAttribute('aria-pressed', market === 'ashare' ? 'true' : 'false');
@@ -636,6 +648,32 @@ export function startDesk(): void {
     renderList(hubs, marks);
     if (stage) stage.setAttribute('aria-busy', 'false');
     if (announceSelection) announce();
+  }
+
+  function renderRules(): void {
+    const c = optionsCopy(lang);
+    const press = (id: string, label: string, tip: string, on: boolean): void => {
+      const button = must<HTMLButtonElement>(id);
+      button.textContent = label;
+      button.title = tip;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    must<HTMLElement>('rules-label').textContent = c.group;
+    press('opt-bi-old', c.biOld, c.biModeTip, engineOptions.biMode === 'old');
+    press('opt-bi-new', c.biNew, c.biModeTip, engineOptions.biMode === 'new');
+    press('opt-bi-strict', c.strictEnd, c.strictEndTip, engineOptions.biStrictEnd);
+    press('opt-seg-overlap', c.segOverlap, c.segOverlapTip, engineOptions.segmentRequireOverlap);
+  }
+
+  function setEngineOptions(next: EngineOptions): void {
+    engineOptions = next;
+    try {
+      localStorage.setItem(ENGINE_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // A blocked store only loses the preference.
+    }
+    selectedId = null;
+    useBars(rawBars, false);
   }
 
   function renderResearch(latest: Hub | undefined): void {
@@ -1008,6 +1046,13 @@ export function startDesk(): void {
     showMa = !showMa;
     paint(false);
   });
+
+  must<HTMLElement>('opt-bi-old').addEventListener('click', () => setEngineOptions({ ...engineOptions, biMode: 'old' }));
+  must<HTMLElement>('opt-bi-new').addEventListener('click', () => setEngineOptions({ ...engineOptions, biMode: 'new' }));
+  must<HTMLElement>('opt-bi-strict').addEventListener('click', () =>
+    setEngineOptions({ ...engineOptions, biStrictEnd: !engineOptions.biStrictEnd }));
+  must<HTMLElement>('opt-seg-overlap').addEventListener('click', () =>
+    setEngineOptions({ ...engineOptions, segmentRequireOverlap: !engineOptions.segmentRequireOverlap }));
 
   marketA.addEventListener('click', () => {
     market = 'ashare';
