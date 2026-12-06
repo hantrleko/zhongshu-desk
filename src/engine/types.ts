@@ -119,6 +119,34 @@ export interface Divergence {
   leaveArea: number;
 }
 
+/** A higher-level hub made by expansion of same-level hubs whose [DD, GG] ranges overlap. */
+export interface HubUpgrade {
+  id: string;
+  level: HubLevel;
+  hubIds: string[];
+  startTime: number;
+  endTime: number;
+  /** Shared part of the members' fluctuation ranges. */
+  high: number;
+  low: number;
+  /** Union of the members' fluctuation ranges. */
+  gg: number;
+  dd: number;
+}
+
+/** 走势类型 at one level. `range` is a consolidation around a single hub or expansion. */
+export interface TrendType {
+  id: string;
+  level: HubLevel;
+  kind: 'up' | 'down' | 'range';
+  hubIds: string[];
+  /** Hubs after expansion merges: 1 for a consolidation, 2 or more for a trend. */
+  hubCount: number;
+  startTime: number;
+  endTime: number;
+  state: 'done' | 'diverged' | 'open';
+}
+
 export interface Analysis {
   merged: MergedBar[];
   fractals: Fractal[];
@@ -128,4 +156,8 @@ export interface Analysis {
   segmentHubs: Hub[];
   biMarks: Mark[];
   segmentMarks: Mark[];
+  biUpgrades: HubUpgrade[];
+  segmentUpgrades: HubUpgrade[];
+  biTrends: TrendType[];
+  segmentTrends: TrendType[];
 }

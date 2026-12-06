@@ -31,6 +31,25 @@ export interface DrawnMark {
   pending?: boolean;
 }
 
+/** An outlined band drawn behind the hubs: an expanded hub, or a hub from a higher timeframe. */
+export interface DrawnFrame {
+  startTime: number;
+  endTime: number;
+  high: number;
+  low: number;
+  label: string;
+  tone: 'upgrade' | 'higher';
+}
+
+interface MediaFrame {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  label: string;
+  tone: DrawnFrame['tone'];
+}
+
 export interface ChartLabels {
   latest: string;
   selected: string;
@@ -75,6 +94,24 @@ class HubRenderer implements IPrimitivePaneRenderer {
   drawBackground(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
     target.useBitmapCoordinateSpace((scope) => {
       const ctx = scope.context;
+      ctx.font = `${Math.round(12 * scope.verticalPixelRatio)}px ${this.host.fontFamily}`;
+      ctx.textBaseline = 'bottom';
+      for (const frame of this.host.frameBoxes) {
+        const left = Math.round(frame.left * scope.horizontalPixelRatio);
+        const top = Math.round(frame.top * scope.verticalPixelRatio);
+        const width = Math.max(1, Math.round(frame.width * scope.horizontalPixelRatio));
+        const height = Math.max(1, Math.round(frame.height * scope.verticalPixelRatio));
+        const higher = frame.tone === 'higher';
+        ctx.fillStyle = higher ? 'rgba(91, 141, 239, 0.07)' : 'rgba(214, 192, 122, 0.06)';
+        ctx.fillRect(left, top, width, height);
+        ctx.strokeStyle = higher ? 'rgba(91, 141, 239, 0.75)' : 'rgba(214, 192, 122, 0.8)';
+        ctx.lineWidth = Math.max(1, scope.verticalPixelRatio);
+        ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+        if (frame.label && width > 40 * scope.horizontalPixelRatio && height > 16 * scope.verticalPixelRatio) {
+          ctx.fillStyle = higher ? 'rgba(160, 190, 250, 0.95)' : 'rgba(230, 215, 168, 0.95)';
+          ctx.fillText(frame.label, left + 5 * scope.horizontalPixelRatio, top + height - 3 * scope.verticalPixelRatio);
+        }
+      }
       for (const box of this.host.boxes) {
         const left = Math.round(box.left * scope.horizontalPixelRatio);
         const top = Math.round(box.top * scope.verticalPixelRatio);
@@ -192,12 +229,14 @@ class HubPaneView implements IPrimitivePaneView {
 export class HubPrimitive implements ISeriesPrimitive<Time> {
   boxes: MediaBox[] = [];
   markDots: MediaMark[] = [];
+  frameBoxes: MediaFrame[] = [];
   labels: ChartLabels = EMPTY_LABELS;
   fontFamily = 'sans-serif';
 
   private hubs: DrawnHub[] = [];
   private marks: DrawnMark[] = [];
   private swings: DrawnMark[] = [];
+  private frames: DrawnFrame[] = [];
   private chart: SeriesAttachedParameter<Time>['chart'] | null = null;
   private series: ISeriesApi<SeriesType, Time> | null = null;
   private requestUpdate: (() => void) | undefined;
@@ -224,11 +263,32 @@ export class HubPrimitive implements ISeriesPrimitive<Time> {
     this.requestUpdate?.();
   }
 
+  setFrames(frames: DrawnFrame[]): void {
+    this.frames = frames;
+    this.requestUpdate?.();
+  }
+
   updateAllViews(): void {
+    const frameBoxes: MediaFrame[] = [];
     const boxes: MediaBox[] = [];
     const markDots: MediaMark[] = [];
     if (this.chart && this.series) {
       const scale = this.chart.timeScale();
+      for (const frame of this.frames) {
+        const x1 = scale.timeToCoordinate(frame.startTime as UTCTimestamp);
+        const x2 = scale.timeToCoordinate(frame.endTime as UTCTimestamp);
+        const yHigh = this.series.priceToCoordinate(frame.high);
+        const yLow = this.series.priceToCoordinate(frame.low);
+        if (x1 === null || x2 === null || yHigh === null || yLow === null) continue;
+        frameBoxes.push({
+          left: Math.min(x1, x2),
+          top: Math.min(yHigh, yLow),
+          width: Math.max(Math.abs(x2 - x1), 6),
+          height: Math.max(Math.abs(yLow - yHigh), 4),
+          label: frame.label,
+          tone: frame.tone,
+        });
+      }
       for (const hub of this.hubs) {
         const x1 = scale.timeToCoordinate(hub.startTime as UTCTimestamp);
         const x2 = scale.timeToCoordinate(hub.endTime as UTCTimestamp);
@@ -261,6 +321,7 @@ export class HubPrimitive implements ISeriesPrimitive<Time> {
       }
     }
     this.boxes = boxes;
+    this.frameBoxes = frameBoxes;
     this.markDots = markDots;
   }
 

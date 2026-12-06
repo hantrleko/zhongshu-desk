@@ -25,9 +25,11 @@ import {
 import { analyze } from '../engine/analyze.ts';
 import type { EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
+import { trendCopy, trendLine, upgradeLine } from './trend-copy.ts';
+import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
-import type { Analysis, Bar, Hub, HubLevel, Mark } from '../engine/types.ts';
+import type { Analysis, Bar, Hub, HubLevel, HubUpgrade, Mark, TrendType } from '../engine/types.ts';
 import { formatChange, formatDayNowrap, formatDayRange, formatPercent, formatPrice, formatVolume } from '../format.ts';
 import { copy, type Lang, type ReadingInput } from '../i18n.ts';
 
@@ -223,6 +225,46 @@ export function startDesk(): void {
 
   function activeHubs(): Hub[] {
     return level === 'bi' ? analysis.biHubs : analysis.segmentHubs;
+  }
+
+  function activeUpgrades(): HubUpgrade[] {
+    return level === 'bi' ? analysis.biUpgrades : analysis.segmentUpgrades;
+  }
+
+  function activeTrends(): TrendType[] {
+    return level === 'bi' ? analysis.biTrends : analysis.segmentTrends;
+  }
+
+  function chartFrames(): DrawnFrame[] {
+    if (!layers.zs) return [];
+    const label = trendCopy(lang).upgradeFrame;
+    return activeUpgrades().map((item) => ({
+      startTime: item.startTime,
+      endTime: item.endTime,
+      high: item.high,
+      low: item.low,
+      label,
+      tone: 'upgrade',
+    }));
+  }
+
+  function renderTrends(): void {
+    const c = trendCopy(lang);
+    must<HTMLElement>('trend-list-title').textContent = c.title;
+    const list = must<HTMLElement>('trend-list');
+    const trends = activeTrends();
+    if (trends.length === 0) {
+      list.replaceChildren(element('li', 'meta', c.empty));
+      return;
+    }
+    list.replaceChildren(
+      ...trends.map((trend) => {
+        const row = element('li', trend === trends[trends.length - 1] ? 'trend-row is-latest' : 'trend-row');
+        row.append(element('strong', undefined, trendLine(trend, lang)));
+        row.append(element('div', 'meta', formatDayRange(trend.startTime, trend.endTime)));
+        return row;
+      }),
+    );
   }
 
   function activeMarks(): Mark[] {
@@ -641,10 +683,12 @@ export function startDesk(): void {
       labels: labelSet,
       fontFamily: getComputedStyle(document.body).fontFamily || 'sans-serif',
       swings: structureSwingLabels(visible.bi, visible.segments, labelSet),
+      frames: chartFrames(),
     });
     renderState(latest, reading);
     renderResearch(latest);
     renderComparison();
+    renderTrends();
     renderList(hubs, marks);
     if (stage) stage.setAttribute('aria-busy', 'false');
     if (announceSelection) announce();
@@ -927,6 +971,8 @@ export function startDesk(): void {
         const basis = divergenceLine(mark, lang);
         if (basis) button.append(element('div', 'meta', basis));
       }
+      const upgrade = activeUpgrades().find((item) => item.hubIds.includes(hub.id));
+      if (upgrade) button.append(element('div', 'meta', upgradeLine(upgrade, formatPrice, lang)));
       button.addEventListener('click', () => {
         selectedId = selectedId === hub.id ? null : hub.id;
         if (selectedId && !layers.zs) layers = { ...layers, zs: true };

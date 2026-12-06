@@ -17,7 +17,7 @@ import {
 import type { MacdPoint } from '../data/indicators.ts';
 import type { Bar, Bi, Hub, Mark, Segment } from '../engine/types.ts';
 import { evidenceVisibleLogicalRange, markAnchor, markChartLabel, partitionLastSwing, recentVisibleLogicalRange } from '../ui/clarity.ts';
-import { HubPrimitive, type ChartLabels, type DrawnMark } from './hub-primitive.ts';
+import { HubPrimitive, type ChartLabels, type DrawnFrame, type DrawnMark } from './hub-primitive.ts';
 
 export interface MaLineInput {
   period: number;
@@ -42,6 +42,7 @@ export interface ChartOverlayInput {
   labels: ChartLabels;
   fontFamily: string;
   swings?: DrawnMark[];
+  frames?: DrawnFrame[];
 }
 
 /** Marks that land on the same point share one label, e.g. a second and third class buy. */
@@ -269,6 +270,7 @@ export class DeskChart {
   setOverlay(input: ChartOverlayInput): void {
     const latestId = input.hubs[input.hubs.length - 1]?.id ?? null;
     const swings = input.swings ?? [];
+    this.hubs.setFrames(input.frames ?? []);
     this.hubs.setScene(
       input.hubs.map((hub) => ({
         id: hub.id,

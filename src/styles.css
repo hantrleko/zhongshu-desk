@@ -232,3 +232,7 @@ dialog::backdrop { background: #04070dcc; }
   #custom-symbol { width: 104px; }
   .toolbar-scroll { flex-wrap: wrap; }
 }
+
+.trend-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.trend-row { padding: 6px 8px; border-left: 2px solid var(--line, #2a2f37); font-size: 13px; }
+.trend-row.is-latest { border-left-color: #d6c07a; }

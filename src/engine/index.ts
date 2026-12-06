@@ -5,6 +5,7 @@ export { findHubs } from './hub.ts';
 export type { Swing } from './hub.ts';
 export { mergeInclusion, rangesInclude, resolveDirection } from './inclusion.ts';
 export { findFirstSecond, swingArea } from './divergence.ts';
+export { findTrends, findUpgrades } from './trend.ts';
 export { findThirdClass } from './marks.ts';
 export { biMinDistance, DEFAULT_ENGINE_OPTIONS, resolveEngineOptions } from './options.ts';
 export type { BiMode, EngineOptions } from './options.ts';

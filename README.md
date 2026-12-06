@@ -86,6 +86,8 @@ VITE_BASE=/your-repo/ npm run build
 6. **三买 / 三卖**。离开之后，第一段仍然整个停在区间外的反向笔。标注落在末笔或未完成线段上时标为待确认，图上用虚线空心框表示。
 7. **背驰与一买 / 一卖**。中枢被离开后，拿离开段和同方向的进入段比 MACD(12,26,9) 柱面积：向下段只累加负柱，向上段只累加正柱。进入段取中枢第一个成员（方向相同时），否则取它前面那一段。离开段必须创出进入段以来的新低（新高），而且面积更小，才在离开段的端点标一买（一卖）。前一个中枢同向离开且与本中枢不重叠，记为趋势背驰，否则记为盘整背驰。MACD 还没算出来的开头部分不比较。
 8. **二买 / 二卖**。一买之后先反弹一段，再回落一段；回落不破一买的低点，就在回落的低点标二买。二卖对称。二买和三买落在同一点时，图上合成一个标签。
+9. **中枢扩展**。相邻的同级中枢，波动区间 [DD, GG] 有正宽度重叠，就合成一个高一级中枢，区间取这些波动区间的公共部分。后面的中枢只要还和这个公共部分重叠就继续并入。图上用金色细框画出，清单里在对应中枢下注明。
+10. **走势类型**。扩展合并后的中枢算一个。连续两个以上、后一个整体高于前一个（DD 高于前一个的 GG）是上涨；整体低于是下跌；其余是围绕一个中枢的盘整。每个中枢只属于一个走势类型。后面还有走势类型的记为已完成；最后一个若在它最后的中枢上已经出现逆向的一类买卖点，记为“已出现背驰，可能完成”，否则记为未完成。
 
 **可调口径**。图表设置里的「结构口径」有三个开关，默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。
 
@@ -183,6 +185,8 @@ The engine is `src/engine/`. The in-app methods note states the same rules.
 6. **Third-class labels.** After a leave, the first counter swing that stays entirely outside the band. A label that lands on the final unconfirmed stroke or unfinished segment is marked pending and drawn as a dashed hollow box.
 7. **Divergence and first-class labels.** Once a hub is left, the leaving swing is compared with the entering swing of the same direction by MACD(12,26,9) histogram area: a down swing sums only negative bars, an up swing only positive bars. The entering swing is the first hub member when it points that way, otherwise the swing before it. The leaving swing must print a new low (high) since the entering swing with a smaller area; its end is the first-class buy (sell). It is a trend divergence when the previous hub was left the same way and does not overlap this one, otherwise a range divergence. Swings that start before the MACD exists are not compared.
 8. **Second-class labels.** After a first-class buy, a rebound and then a pullback that holds above the first-class low is the second-class buy, at the pullback low. Sells mirror this. A second and third class label on the same point share one chart label.
+9. **Hub expansion.** Neighbouring same-level hubs whose fluctuation ranges [DD, GG] overlap by a positive width merge into one higher-level hub whose band is the shared part of those ranges. A later hub joins while it still overlaps that band. The chart draws it as a thin gold frame and the list notes it under each member hub.
+10. **Trend types.** Hubs merged by expansion count as one. Two or more in a row, each wholly above the one before (DD above the previous GG), are an uptrend; wholly below, a downtrend; anything else is a consolidation around one hub. A hub belongs to one trend type. A trend type followed by another is finished; the last one is “divergence seen, may be finished” when its final hub already carries a first-class mark against it, otherwise unfinished.
 
 **Adjustable rules.** “Structure rules” in chart settings has three switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap.
 

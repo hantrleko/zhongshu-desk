@@ -6,6 +6,7 @@ import { mergeInclusion } from './inclusion.ts';
 import { findThirdClass } from './marks.ts';
 import { resolveEngineOptions, type EngineOptions } from './options.ts';
 import { buildSegments } from './segment.ts';
+import { findTrends, findUpgrades } from './trend.ts';
 import type { Analysis, Bar, Mark } from './types.ts';
 
 export class SeriesError extends Error {
@@ -49,6 +50,13 @@ export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>):
   const segments = buildSegments(bi, options);
   const biHubs = findHubs(bi, 'bi');
   const segmentHubs = findHubs(segments, 'segment');
+  const biMarks = byTime([...findFirstSecond(bi, biHubs, 'bi', bars), ...findThirdClass(bi, biHubs, 'bi')]);
+  const segmentMarks = byTime([
+    ...findFirstSecond(segments, segmentHubs, 'segment', bars),
+    ...findThirdClass(segments, segmentHubs, 'segment'),
+  ]);
+  const biUpgrades = findUpgrades(biHubs, 'bi');
+  const segmentUpgrades = findUpgrades(segmentHubs, 'segment');
   return {
     merged,
     fractals,
@@ -56,10 +64,11 @@ export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>):
     segments,
     biHubs,
     segmentHubs,
-    biMarks: byTime([...findFirstSecond(bi, biHubs, 'bi', bars), ...findThirdClass(bi, biHubs, 'bi')]),
-    segmentMarks: byTime([
-      ...findFirstSecond(segments, segmentHubs, 'segment', bars),
-      ...findThirdClass(segments, segmentHubs, 'segment'),
-    ]),
+    biMarks,
+    segmentMarks,
+    biUpgrades,
+    segmentUpgrades,
+    biTrends: findTrends(biHubs, biUpgrades, biMarks, 'bi'),
+    segmentTrends: findTrends(segmentHubs, segmentUpgrades, segmentMarks, 'segment'),
   };
 }

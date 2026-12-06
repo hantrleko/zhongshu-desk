@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+
+- 新增中枢扩展：相邻同级中枢波动区间重叠时合成高一级中枢，图上以金色细框显示。
+- 新增走势类型：按中枢位置关系判定上涨、下跌、盘整，并标出已完成、可能完成或未完成。
+
+- Added hub expansion: neighbouring same-level hubs with overlapping fluctuation ranges merge into a higher-level hub, drawn as a thin gold frame.
+- Added trend types: uptrend, downtrend or consolidation from hub positions, with finished, may-be-finished or unfinished state.
+
 ## 1.7.0
 
 - 新增 MACD 面积背驰：离开段创新高或新低但柱面积小于进入段时，标一买 / 一卖，并区分趋势背驰和盘整背驰。
