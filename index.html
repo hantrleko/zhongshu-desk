@@ -111,6 +111,22 @@
           <div id="banner" role="status" hidden></div>
           <div id="chart" role="group" tabindex="-1"></div>
         </div>
+        <div class="desk-tools" id="desk-tools">
+          <button type="button" class="chip" id="replay-toggle" aria-pressed="false">结构回放</button>
+          <span class="replay-controls" id="replay-controls" hidden>
+            <button type="button" class="chip" id="replay-back">‹</button>
+            <input type="range" id="replay-range" min="1" max="1" step="1" value="1">
+            <button type="button" class="chip" id="replay-forward">›</button>
+            <button type="button" class="chip" id="replay-play" aria-pressed="false">播放</button>
+            <span id="replay-position"></span>
+            <span id="replay-delta" role="status"></span>
+          </span>
+          <span class="desk-tools-right">
+            <button type="button" class="chip" id="share-link">复制链接</button>
+            <button type="button" class="chip" id="export-csv">导出 CSV</button>
+            <button type="button" class="chip" id="export-json">导出 JSON</button>
+          </span>
+        </div>
         <p id="structure-count"></p>
         <section class="comparison-panel" aria-labelledby="comparison-title">
           <h3 id="comparison-title"></h3>

@@ -100,6 +100,12 @@ button, input, dd, .reference-price, .comparison-value { font-variant-numeric: t
 .source-errors summary { cursor: pointer; }
 .source-errors p { margin-top: 6px; }
 #banner .banner-actions { margin-top: 8px; }
+.desk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 16px 0; font-size: 12px; }
+.desk-tools-right { margin-left: auto; display: flex; gap: 6px; }
+.replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.replay-controls[hidden] { display: none; }
+#replay-range { flex: 1 1 120px; min-width: 80px; }
+#replay-position, #replay-delta { color: var(--muted); font-variant-numeric: tabular-nums; }
 #structure-count { margin: 0; padding: 4px 16px 6px; font-size: 10px; color: var(--muted); }
 .comparison-panel { flex-shrink: 0; padding: 9px 16px 8px; border-top: 1px solid var(--line); background: #0e131b; }
 .comparison-panel h3 { font-size: 11px; font-weight: 500; color: var(--gold-text); margin: 0 0 6px; }

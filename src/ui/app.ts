@@ -26,6 +26,9 @@ import { analyze } from '../engine/analyze.ts';
 import type { EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
 import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
+import { exportCsv, exportFileName, exportJson } from './export.ts';
+import { clampReplay, replayCopy, replayDelta, replayLine, replayStart } from './replay.ts';
+import { readShare, writeShare } from './share.ts';
 import { trendCopy, trendLine, upgradeLine } from './trend-copy.ts';
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
@@ -205,6 +208,10 @@ export function startDesk(): void {
   let selectedId: string | null = null;
   let rawBars: Bar[] = [];
   let shownBars: Bar[] = [];
+  let fullBars: Bar[] = [];
+  let replayCount: number | null = null;
+  let replayTimer: number | null = null;
+  let replayNote = '';
   let engineOptions: EngineOptions = readStoredOptions();
   let analysis: Analysis = analyze(rawBars, engineOptions);
   let requestSerial = 0;
@@ -468,10 +475,19 @@ export function startDesk(): void {
   function useBars(nextRaw: Bar[], fit: boolean): void {
     rawBars = nextRaw;
     // Public quotes already carry the requested interval; only lessons are resampled.
-    shownBars = live ? rawBars.map(bar => ({ ...bar })) : applyTimeframe(rawBars, shownTimeframe());
+    fullBars = live ? rawBars.map(bar => ({ ...bar })) : applyTimeframe(rawBars, shownTimeframe());
+    stopReplayTimer();
+    replayCount = null;
+    replayNote = '';
+    refreshHigher();
+    showBars(fit);
+  }
+
+  /** Analyse and draw the full series, or its first `replayCount` bars while replaying. */
+  function showBars(fit: boolean): void {
+    shownBars = replayCount === null ? fullBars : fullBars.slice(0, replayCount);
     chart.setReferenceLevel();
     selectedLevel = null;
-    refreshHigher();
     try {
       analysis = analyze(shownBars, engineOptions);
     } catch (error) {
@@ -687,6 +703,7 @@ export function startDesk(): void {
     layerSeg.setAttribute('aria-pressed', layers.seg ? 'true' : 'false');
     layerZs.setAttribute('aria-pressed', layers.zs ? 'true' : 'false');
     layerBsp.setAttribute('aria-pressed', layers.bsp ? 'true' : 'false');
+    renderTools();
     layerMa.setAttribute('aria-pressed', showMa ? 'true' : 'false');
     const higherChip = must<HTMLButtonElement>('layer-higher');
     const higherText = higherCopy(lang, higherTimeframe(shownTimeframe()));
@@ -752,6 +769,91 @@ export function startDesk(): void {
     press('opt-bi-new', c.biNew, c.biModeTip, engineOptions.biMode === 'new');
     press('opt-bi-strict', c.strictEnd, c.strictEndTip, engineOptions.biStrictEnd);
     press('opt-seg-overlap', c.segOverlap, c.segOverlapTip, engineOptions.segmentRequireOverlap);
+  }
+
+  function stopReplayTimer(): void {
+    if (replayTimer !== null) window.clearInterval(replayTimer);
+    replayTimer = null;
+  }
+
+  function setReplay(next: number | null): void {
+    if (next === null) {
+      stopReplayTimer();
+      replayCount = null;
+      replayNote = '';
+      showBars(false);
+      return;
+    }
+    const count = clampReplay(next, fullBars.length);
+    if (count === replayCount) return;
+    const before = analysis;
+    const stepped = replayCount !== null && count === replayCount + 1;
+    replayCount = count;
+    showBars(false);
+    replayNote = stepped ? replayLine(replayDelta(before, analysis), lang) : '';
+    if (count >= fullBars.length) stopReplayTimer();
+    renderTools();
+    if (shownBars.length) chart.reveal(shownBars[Math.max(0, shownBars.length - 90)].time, shownBars[shownBars.length - 1].time);
+  }
+
+  function shareUrl(): string {
+    const url = new URL(window.location.href);
+    writeShare(url.searchParams, { timeframe: shownTimeframe(), level, layers, ma: showMa, higher: showHigher, options: engineOptions, lang });
+    return url.toString();
+  }
+
+  function renderTools(): void {
+    const c = replayCopy(lang);
+    const replaying = replayCount !== null;
+    const toggle = must<HTMLButtonElement>('replay-toggle');
+    toggle.textContent = replaying ? c.exit : c.open;
+    toggle.setAttribute('aria-pressed', replaying ? 'true' : 'false');
+    toggle.disabled = fullBars.length === 0;
+    must<HTMLElement>('replay-controls').hidden = !replaying;
+    const range = must<HTMLInputElement>('replay-range');
+    range.min = String(clampReplay(0, fullBars.length));
+    range.max = String(fullBars.length);
+    range.value = String(replayCount ?? fullBars.length);
+    range.setAttribute('aria-label', c.open);
+    const back = must<HTMLButtonElement>('replay-back');
+    const forward = must<HTMLButtonElement>('replay-forward');
+    back.setAttribute('aria-label', c.back);
+    back.title = c.back;
+    forward.setAttribute('aria-label', c.forward);
+    forward.title = c.forward;
+    back.disabled = !replaying || replayCount === clampReplay(0, fullBars.length);
+    forward.disabled = !replaying || replayCount === fullBars.length;
+    const play = must<HTMLButtonElement>('replay-play');
+    play.textContent = replayTimer === null ? c.play : c.pause;
+    play.setAttribute('aria-pressed', replayTimer === null ? 'false' : 'true');
+    play.disabled = forward.disabled && replayTimer === null;
+    must<HTMLElement>('replay-position').textContent = replaying ? c.position(replayCount ?? 0, fullBars.length) : '';
+    must<HTMLElement>('replay-delta').textContent = replayNote;
+    const share = must<HTMLButtonElement>('share-link');
+    if (share.dataset.done !== '1') share.textContent = c.share;
+    const csv = must<HTMLButtonElement>('export-csv');
+    const json = must<HTMLButtonElement>('export-json');
+    csv.textContent = c.csv;
+    json.textContent = c.json;
+    csv.disabled = json.disabled = shownBars.length === 0;
+    try {
+      const url = new URL(shareUrl());
+      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore if the history API is unavailable.
+    }
+  }
+
+  function download(name: string, body: string, type: string): void {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([body], { type }));
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  function exportName(): string {
+    return live ? live.symbol : currentFixture().id;
   }
 
   function setEngineOptions(next: EngineOptions): void {
@@ -1228,6 +1330,71 @@ export function startDesk(): void {
   tabChart.addEventListener('click', () => setMobilePanel('chart'));
   tabWatch.addEventListener('click', () => setMobilePanel(mobilePanel === 'watch' ? 'chart' : 'watch'));
   tabDock.addEventListener('click', () => setMobilePanel(mobilePanel === 'dock' ? 'chart' : 'dock'));
+
+  must<HTMLElement>('replay-toggle').addEventListener('click', () => {
+    setReplay(replayCount === null ? replayStart(fullBars.length) : null);
+  });
+  must<HTMLElement>('replay-back').addEventListener('click', () => {
+    stopReplayTimer();
+    if (replayCount !== null) setReplay(replayCount - 1);
+  });
+  must<HTMLElement>('replay-forward').addEventListener('click', () => {
+    stopReplayTimer();
+    if (replayCount !== null) setReplay(replayCount + 1);
+  });
+  must<HTMLInputElement>('replay-range').addEventListener('input', (event) => {
+    stopReplayTimer();
+    setReplay(Number((event.target as HTMLInputElement).value));
+  });
+  must<HTMLElement>('replay-play').addEventListener('click', () => {
+    if (replayTimer !== null) {
+      stopReplayTimer();
+    } else if (replayCount !== null) {
+      replayTimer = window.setInterval(() => {
+        if (replayCount === null) stopReplayTimer();
+        else setReplay(replayCount + 1);
+      }, 500);
+    }
+    renderTools();
+  });
+  must<HTMLButtonElement>('share-link').addEventListener('click', (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const url = shareUrl();
+    const done = (): void => {
+      button.dataset.done = '1';
+      button.textContent = replayCopy(lang).shared;
+      window.setTimeout(() => {
+        delete button.dataset.done;
+        button.textContent = replayCopy(lang).share;
+      }, 1600);
+    };
+    if (navigator.clipboard) void navigator.clipboard.writeText(url).then(done, () => window.prompt(replayCopy(lang).share, url));
+    else window.prompt(replayCopy(lang).share, url);
+  });
+  must<HTMLElement>('export-csv').addEventListener('click', () => {
+    download(exportFileName(exportName(), shownTimeframe(), 'csv'), exportCsv(analysis), 'text/csv;charset=utf-8');
+  });
+  must<HTMLElement>('export-json').addEventListener('click', () => {
+    const meta = {
+      symbol: exportName(),
+      timeframe: shownTimeframe(),
+      source: live ? live.source : 'lesson',
+      bars: shownBars.length,
+      firstBar: shownBars[0]?.time,
+      lastBar: shownBars[shownBars.length - 1]?.time,
+      options: engineOptions,
+    };
+    download(exportFileName(exportName(), shownTimeframe(), 'json'), exportJson(analysis, meta), 'application/json');
+  });
+
+  const shared = readShare(window.location.search);
+  if (shared.timeframe) timeframe = shared.timeframe;
+  if (shared.level) level = shared.level;
+  if (shared.layers) layers = shared.layers;
+  if (shared.ma !== undefined) showMa = shared.ma;
+  if (shared.higher !== undefined) showHigher = shared.higher;
+  if (shared.options) engineOptions = shared.options;
+  if (shared.lang) lang = shared.lang;
 
   const initialSymbol = bootSymbol();
   customSymbol.value = initialSymbol;

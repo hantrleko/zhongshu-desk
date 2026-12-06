@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0
+
+- 新增结构回放：逐根推进 K 线，说明每一根带来的笔、线段、中枢和买卖点变化。
+- 分享链接现在带上周期、层级、图层、口径和语言。
+- 新增 CSV / JSON 结构导出。
+
+- Added structure replay: step through bars and see what each one changed.
+- Share links now carry timeframe, level, layers, rules and language.
+- Added CSV / JSON structure export.
+
 ## 1.9.0
 
 - 新增多级别联立：把上一级别的笔中枢以蓝色细框叠画到当前图上，可在图层里开关。
