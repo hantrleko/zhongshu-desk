@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.14.0
+
+- 力度可选 MACD 面积、柱峰值、斜率、成交量；新增背驰比例 0.9、须回拉零轴、一买须两个中枢（盘整背驰另标）、二买回撤 ≤ 0.618、类二 / 类三买卖点。默认全部关闭，行为不变。
+- 九段升级；“线段的线段”作为第三个层级，有自己的中枢、买卖点和走势类型；新笔可把缺口算一根 K 线。
+- 区间套：上一级别一类买卖点的背驰段内，当前级别是否出现同向一类买卖点；「联动」并排显示上一级别图表，十字线同步。
+- 「曾现买卖点」图层、本地 CSV 导入、复制结构文字摘要。
+- 宣纸浅色主题、全史走势带、专注模式、右栏判词。
+
+- Force measure: MACD area, histogram peak, slope or volume; ratio 0.9, zero-axis pull, first class needs two hubs (range divergence labelled apart), second-class retrace ≤ 0.618, quasi second and third class marks. All off by default.
+- Nine-swing upgrade; segments of segments as a third level with its own hubs, marks and trend types; gaps can count as a bar for new strokes.
+- Nested intervals: whether the current level prints a same-side first-class point inside the higher level's diverging stroke; a linked higher-level chart with a synced crosshair.
+- Vanished-marks layer, local CSV import, structure summary as text.
+- Paper theme, full-history overview strip, focus mode, verdict heading.
+
 ## 1.13.0
 
 - New "ink and cinnabar" design language: warm ink background, paper-white text, cinnabar and jade for direction, one gold accent; serif headings and seal, monospace figures.

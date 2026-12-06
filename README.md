@@ -88,12 +88,19 @@ VITE_BASE=/your-repo/ npm run build
 8. **二买 / 二卖**。一买之后先反弹一段，再回落一段；回落不破一买的低点，就在回落的低点标二买。二卖对称。二买和三买落在同一点时，图上合成一个标签。
 9. **中枢扩展**。相邻的同级中枢，波动区间 [DD, GG] 有正宽度重叠，就合成一个高一级中枢，区间取这些波动区间的公共部分。后面的中枢只要还和这个公共部分重叠就继续并入。图上用金色细框画出，清单里在对应中枢下注明。
 10. **走势类型**。扩展合并后的中枢算一个。连续两个以上、后一个整体高于前一个（DD 高于前一个的 GG）是上涨；整体低于是下跌；其余是围绕一个中枢的盘整。每个中枢只属于一个走势类型。后面还有走势类型的记为已完成；最后一个若在它最后的中枢上已经出现逆向的一类买卖点，记为“已出现背驰，可能完成”，否则记为未完成。
-11. **多级别联立**。图层里的「大级别」把上一级别的笔中枢叠画到当前图上，蓝色细框，区间是该中枢的 ZD–ZG，用来做区间套。对应关系：5 分钟看 30 分钟，15 分钟看 60 分钟，30 和 60 分钟看日线，日线看周线，周线没有上一级。样例数据的周线由日线合成；公开行情会另取一份上一级别的 K 线，取不到就不画。
+11. **多级别联立**。图层里的「大级别」把上一级别的笔中枢叠画到当前图上，灰墨色细框，区间是该中枢的 ZD–ZG，用来做区间套。对应关系：5 分钟看 30 分钟，15 分钟看 60 分钟，30 和 60 分钟看日线，日线看周线，周线没有上一级。样例数据的周线由日线合成；公开行情会另取一份上一级别的 K 线，取不到就不画。
 12. **结构回放**。图下方的「结构回放」只保留前 N 根 K 线重新计算，可以逐根前进、后退、拖动或自动播放。每前进一根，会说明这一根带来的变化：新增了笔、线段、中枢、买卖点，末笔延伸，或前面的笔被改写。回放时所有读数都只基于已显示的 K 线。
 13. **分享链接与导出**。网址会带上代码、周期、层级、图层、口径和语言，「复制链接」复制的就是当前视图。「导出 CSV / JSON」导出当前图上的笔、线段、中枢、扩展中枢、走势类型和买卖点，时间为 Unix 秒；CSV 是一张扁平表，用 `type` 列区分。
 14. **行情缓存与自动刷新**。取到的公开行情存在浏览器本地：分钟线 1 分钟内、日线和周线 10 分钟内再次打开直接用本地那份，并在数据来源处注明。行情源都失败时显示上一次存下的数据，同样注明时间。在输入框里提交代码会跳过缓存重新取。「自动刷新」每 60 秒重新取一次，页面在后台或回放时暂停。
+15. **力度与背驰口径**。「背驰与买卖点」里可以换力度的算法：MACD 柱面积（默认）、同号柱的最大值、斜率（每根 K 线的涨跌幅）、成交量合计。另有四个开关：背驰比例 0.9（离开段力度须小于进入段的 0.9 倍）、须回拉零轴（两段之间 DIF 穿过零轴或回到进入段 DIF 峰值的四分之一以内）、一买须两个中枢（只有趋势背驰标一买一卖，单中枢的盘整背驰改标“盘背买 / 盘背卖”）、二买回撤 ≤ 0.618。
+16. **类二 / 类三买卖点**。打开后，二买之后仍守住一买且与二买重叠的回踩标类二买，最多两个；三买之后再隔一段、仍不回中枢的回踩标类三买。卖点对称。
+17. **九段升级**。打开后，延伸到九段及以上、又没有并入扩展的中枢，记为高一级别中枢，区间沿用原来的 ZD–ZG。
+18. **高级段**。把线段当作笔，用同一套特征序列规则再划一次，得到“线段的线段”。工具栏的「高级段中枢」按它找中枢、买卖点和走势类型。数据不够长时通常是空的。
+19. **区间套**。对上一级别的每个一类买卖点，取它那一笔背驰段的时间范围，看当前级别在这个范围里有没有同方向的一类买卖点。右栏列出每一个是“已确认”还是“尚未出现”。工具栏的「联动」在主图下方并排画出上一级别的图，十字线按时间同步。
+20. **曾现买卖点**。图层里的「曾现买卖点」逐根 K 线重算一遍，把出现过、后来又消失或移走的买卖点用虚线框加“曾”字画在当时的位置。
+21. **本地 CSV 导入与结构摘要**。「工具 → 导入本地 CSV」读取日期、开、高、低、收、量（可选）几列，中英文表头、逗号 / 制表符 / 分号都认，至少 30 根；文件只在浏览器里解析，不上传。「复制结构摘要」把当前口径、结构数量、走势类型、最近中枢和最近买卖点写成一段文字放进剪贴板。
 
-**可调口径**。图表设置里的「结构口径」有三个开关，默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。
+**可调口径**。图表设置里的「结构口径」的开关默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。另有「缺口算一根 K 线」（只对新笔）和「九段升级」。关掉「笔端点严格极值」就是允许次高、次低成笔。背驰和买卖点的开关见第 15、16 条；所有口径都会写进分享链接。
 
 缠论门派在包含方向、笔的根数、缺口和中枢边界上并不一致。这是一套可以复核的实现，不是「官方缠论」。
 
@@ -195,12 +202,19 @@ The engine is `src/engine/`. The in-app methods note states the same rules.
 8. **Second-class labels.** After a first-class buy, a rebound and then a pullback that holds above the first-class low is the second-class buy, at the pullback low. Sells mirror this. A second and third class label on the same point share one chart label.
 9. **Hub expansion.** Neighbouring same-level hubs whose fluctuation ranges [DD, GG] overlap by a positive width merge into one higher-level hub whose band is the shared part of those ranges. A later hub joins while it still overlaps that band. The chart draws it as a thin gold frame and the list notes it under each member hub.
 10. **Trend types.** Hubs merged by expansion count as one. Two or more in a row, each wholly above the one before (DD above the previous GG), are an uptrend; wholly below, a downtrend; anything else is a consolidation around one hub. A hub belongs to one trend type. A trend type followed by another is finished; the last one is “divergence seen, may be finished” when its final hub already carries a first-class mark against it, otherwise unfinished.
-11. **Multi-level overlay.** The “Higher level” layer draws the stroke hubs of the level above onto the current chart as thin blue frames spanning that hub's ZD–ZG, for nested-interval reading. Mapping: 5m uses 30m, 15m uses 1h, 30m and 1h use daily, daily uses weekly, weekly has none. Lesson weekly bars are resampled from daily; live symbols fetch a second series for the higher level and draw nothing if it is unavailable.
+11. **Multi-level overlay.** The “Higher level” layer draws the stroke hubs of the level above onto the current chart as thin grey frames spanning that hub's ZD–ZG, for nested-interval reading. Mapping: 5m uses 30m, 15m uses 1h, 30m and 1h use daily, daily uses weekly, weekly has none. Lesson weekly bars are resampled from daily; live symbols fetch a second series for the higher level and draw nothing if it is unavailable.
 12. **Structure replay.** “Replay” under the chart recomputes on the first N bars only; step forward or back, drag, or play. Each forward step says what that bar changed: new strokes, segments, hubs or marks, the last stroke extending, or earlier strokes being rewritten. Every reading during replay uses only the bars shown.
 13. **Share links and export.** The address carries symbol, timeframe, level, layers, rules and language; “Copy link” copies the current view. “Export CSV / JSON” writes the strokes, segments, hubs, expanded hubs, trend types and marks on the chart, with times in Unix seconds; the CSV is one flat table keyed by a `type` column.
 14. **Quote cache and auto refresh.** Public quotes are kept in the browser: a copy younger than 1 minute for intraday or 10 minutes for daily and weekly is reused and labelled as such under the chart title. When every feed fails the last saved copy is shown, with its time. Submitting a symbol in the box skips the cache. “Auto refresh” re-reads every 60 seconds and pauses in the background and during replay.
+15. **Force and divergence rules.** “Divergence and marks” lets you change the force measure: MACD histogram area (default), the largest same-sign histogram bar, slope (percent move per bar), or total volume. Four switches: ratio 0.9 (leaving force below 0.9 of the entering force), zero-axis pull (DIF crosses zero or returns to within a quarter of the entering peak between the two swings), first class needs two hubs (only a trend divergence is a first-class point; a one-hub divergence is labelled a range buy or sell), and second-class retrace ≤ 0.618.
+16. **Quasi second and third class.** When on, later retests after a second-class buy that still hold the first-class low and overlap the second-class swing are quasi second-class buys, at most two; a further pullback after a third-class buy that still stays out of the hub is a quasi third-class buy. Sells mirror this.
+17. **Nine-swing upgrade.** When on, a hub with nine or more members that is not already part of an expansion is reported one level higher, keeping its ZD–ZG band.
+18. **Segments of segments.** Segments are treated as strokes and run through the same feature-sequence rules again. “Super hubs” in the toolbar finds hubs, marks and trend types on them. It is usually empty on short histories.
+19. **Nested intervals.** For each first-class point of the level above, take the time span of its diverging stroke and look for a first-class point on the same side at the current level inside it. The dock lists each as confirmed or not yet seen. “Linked” in the toolbar draws the higher-level chart under the main one with the crosshair synced by time.
+20. **Vanished marks.** The “Vanished marks” layer recomputes bar by bar and draws marks that appeared and later vanished or moved, dashed and prefixed “was”, where they stood.
+21. **Local CSV import and text summary.** “Tools → Import local CSV” reads date, open, high, low, close and optional volume, with English or Chinese headers and comma, tab or semicolon separators, 30 bars minimum; the file is parsed in the browser and never uploaded. “Copy structure summary” puts the rules in force, structure counts, trend type, latest hub and recent marks on the clipboard as text.
 
-**Adjustable rules.** “Structure rules” in chart settings has three switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap.
+**Adjustable rules.** “Structure rules” in chart settings holds the switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap. Also “Gap counts as a bar” (new stroke only) and “Nine-swing upgrade”. Divergence and mark switches are in items 15 and 16; every rule travels in the share link.
 
 Chan schools do not agree on inclusion direction, stroke length, gaps, or hub edges. This is one implementation that can be checked. It is not “the official Chan.”
 
