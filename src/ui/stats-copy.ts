@@ -3,7 +3,7 @@ import type { Lang } from '../i18n.ts';
 
 export function statsCopy(lang: Lang): {
   title: string; run: string; note: string; empty: string; kind: string; count: string;
-  horizon: (bars: number) => string; cell: (stat: HorizonStat) => string; countCell: (stat: KindStat) => string;
+  horizon: (bars: number) => string; cell: (stat: HorizonStat) => string; mean: (stat: HorizonStat) => string; rate: (stat: HorizonStat) => string; countCell: (stat: KindStat) => string;
 } {
   const pct = (value: number): string => `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
   if (lang === 'zh') {
@@ -18,6 +18,8 @@ export function statsCopy(lang: Lang): {
       cell: (stat) => stat.samples === 0 || stat.winRate === null || stat.mean === null
         ? '—'
         : `顺向 ${Math.round(stat.winRate * 100)}% · 均值 ${pct(stat.mean)} · ${stat.samples} 次`,
+      mean: (stat) => (stat.mean === null ? '—' : pct(stat.mean)),
+      rate: (stat) => (stat.winRate === null ? '' : `顺向 ${Math.round(stat.winRate * 100)}%`),
       countCell: (stat) => `${stat.count} / ${stat.kept}`,
     };
   }
@@ -32,6 +34,8 @@ export function statsCopy(lang: Lang): {
     cell: (stat) => stat.samples === 0 || stat.winRate === null || stat.mean === null
       ? '—'
       : `in favour ${Math.round(stat.winRate * 100)}% · mean ${pct(stat.mean)} · n=${stat.samples}`,
+    mean: (stat) => (stat.mean === null ? '—' : pct(stat.mean)),
+    rate: (stat) => (stat.winRate === null ? '' : `${Math.round(stat.winRate * 100)}% in favour`),
     countCell: (stat) => `${stat.count} / ${stat.kept}`,
   };
 }

@@ -95,7 +95,7 @@ button, input, dd, .reference-price, .comparison-value { font-variant-numeric: t
 .chart-stage { position: relative; flex: 1; min-height: 0; }
 #chart { position: absolute; inset: 0; background: var(--bg); }
 #banner { position: absolute; left: 12px; right: 86px; top: 10px; z-index: 2; padding: 10px 12px; background: #131210f5; border: 1px solid var(--line); border-left: 2px solid var(--gold); font-size: 12px; }
-#banner.is-error { border-left-color: var(--down); }
+#banner.is-error { border-left-color: #d9483b; }
 #banner[hidden] { display: none; }
 #banner p { margin: 0 0 4px; }
 .source-errors { margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
@@ -434,3 +434,15 @@ dialog { border-radius: 3px; border-color: #3a362d; }
 :lang(en) .brand h1 { letter-spacing: .04em; }
 :lang(en) .dock h2, :lang(en) .dock h3, :lang(en) .dock-tabs button, :lang(en) .watchlist h2, :lang(en) .status-pill .status-label, :lang(en) .settings-body .chip-label, :lang(en) .dialog-head h2, :lang(en) .dialog-body h3 { letter-spacing: .02em; }
 #study-title, .brand h1, .dock h2, .dock h3, .dock .assessment-headline { font-variant-numeric: lining-nums tabular-nums; }
+#replay-range { accent-color: var(--gold); height: 2px; }
+.stats-table th, .stats-table td { padding: 8px 4px; }
+.stats-table td strong { display: block; font-weight: 500; font-size: 12px; color: var(--text); }
+.stats-table td small { display: block; font-family: var(--sans); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.stats-table tr > :not(:first-child) { text-align: right; }
+@media (max-width: 820px) {
+  .chart-settings, .tool-menu { position: static; }
+  .chart-settings .settings-body, .tool-menu .settings-body { left: 12px; right: 12px; width: auto; top: calc(100% + 6px); }
+}
+.desk.is-blank .pane-label, .desk.is-blank .status-strip, .desk.is-blank #structure-count { visibility: hidden; }
+.desk.is-blank #banner { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); width: min(520px, calc(100% - 48px)); padding: 20px 22px; border-left-width: 1px; border-top: 2px solid var(--gold); font-size: 13px; line-height: 1.7; }
+.desk.is-blank #banner.is-error { border-left-color: var(--line); border-top-color: #d9483b; }

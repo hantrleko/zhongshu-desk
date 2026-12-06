@@ -94,7 +94,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
   drawBackground(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
     target.useBitmapCoordinateSpace((scope) => {
       const ctx = scope.context;
-      ctx.font = `${Math.round(12 * scope.verticalPixelRatio)}px ${this.host.fontFamily}`;
+      ctx.font = `${Math.round(11 * scope.verticalPixelRatio)}px ${this.host.fontFamily}`;
       ctx.textBaseline = 'bottom';
       for (const frame of this.host.frameBoxes) {
         const left = Math.round(frame.left * scope.horizontalPixelRatio);
@@ -102,16 +102,17 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const width = Math.max(1, Math.round(frame.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(frame.height * scope.verticalPixelRatio));
         const higher = frame.tone === 'higher';
-        ctx.fillStyle = higher ? 'rgba(111, 143, 184, 0.07)' : 'rgba(200, 164, 92, 0.04)';
+        ctx.fillStyle = higher ? 'rgba(150, 160, 168, 0.06)' : 'rgba(200, 164, 92, 0.04)';
         ctx.fillRect(left, top, width, height);
-        ctx.strokeStyle = higher ? 'rgba(111, 143, 184, 0.7)' : 'rgba(200, 164, 92, 0.6)';
+        ctx.strokeStyle = higher ? 'rgba(150, 160, 168, 0.55)' : 'rgba(200, 164, 92, 0.6)';
         ctx.setLineDash(higher ? [] : [2 * scope.horizontalPixelRatio, 3 * scope.horizontalPixelRatio]);
         ctx.lineWidth = Math.max(1, scope.verticalPixelRatio);
         ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
         ctx.setLineDash([]);
         if (frame.label && width > 40 * scope.horizontalPixelRatio && height > 16 * scope.verticalPixelRatio) {
-          ctx.fillStyle = higher ? 'rgba(150, 178, 214, 0.95)' : 'rgba(214, 186, 126, 0.9)';
-          ctx.fillText(frame.label, left + 5 * scope.horizontalPixelRatio, top + height - 3 * scope.verticalPixelRatio);
+          ctx.fillStyle = higher ? 'rgba(176, 184, 190, 0.9)' : 'rgba(214, 186, 126, 0.9)';
+          // A frame that starts left of the view keeps its label on screen.
+          ctx.fillText(frame.label, Math.max(left, 0) + 6 * scope.horizontalPixelRatio, top + height - 4 * scope.verticalPixelRatio);
         }
       }
       for (const box of this.host.boxes) {

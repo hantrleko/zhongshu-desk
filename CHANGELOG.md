@@ -7,6 +7,8 @@
 - Symbol, last price and change sit in the chart header; trend, position and latest mark read as one line beneath.
 - Right dock leads with the current reading and the hub list; statistics follow. Daily/weekly comparison moves into the dock.
 - Chart: hollow rising candles, quieter grid, strokes in paper white, segments in gold, hubs as filled bands with ZG/ZD edge labels, buy/sell marks as small seals (filled when confirmed, outlined while pending).
+- Pattern statistics show the mean move and the in-favour rate on two lines per horizon.
+- A failed request on an empty chart names the requested symbol and centres the notice; the higher-level frame keeps its label on screen; the settings panel fits phone widths.
 
 ## 1.12.0
 

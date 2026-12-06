@@ -413,7 +413,13 @@ export function startDesk(): void {
       const th = element('th', undefined, names[stat.kind]);
       th.setAttribute('scope', 'row');
       row.append(th, element('td', undefined, c.countCell(stat)));
-      for (const horizon of stat.horizons) row.append(element('td', undefined, c.cell(horizon)));
+      for (const horizon of stat.horizons) {
+        const cell = document.createElement('td');
+        cell.title = c.cell(horizon);
+        if (horizon.samples === 0 || horizon.mean === null) cell.textContent = '—';
+        else cell.append(element('strong', undefined, c.mean(horizon)), element('small', undefined, c.rate(horizon)));
+        row.append(cell);
+      }
       table.append(row);
     }
     body.append(table);
@@ -859,7 +865,12 @@ export function startDesk(): void {
     const marks = activeMarks();
     const latest = hubs[hubs.length - 1];
     const reading = readingInput(latest);
-    studyTitle.textContent = live ? [live.symbol, lastQuote?.name ?? live.name].filter(Boolean).join(' · ') : fixture.title[lang];
+    const blank = shownBars.length === 0;
+    // With nothing drawn, the header names what was asked for rather than a teaching sample that is not on screen.
+    studyTitle.textContent = live
+      ? [live.symbol, lastQuote?.name ?? live.name].filter(Boolean).join(' · ')
+      : blank ? customSymbol.value.trim().toUpperCase() || '—' : fixture.title[lang];
+    desk.classList.toggle('is-blank', blank);
     stageReading.textContent = shownBars.length ? ui.stageReading(reading) : ui.emptyQuote;
     must<HTMLElement>('toolbar-context').textContent = `${timeframeWords(timeframe, ui)} · ${lang === 'zh' ? '价格结构研究' : 'Price structure research'}`;
     studyBlurb.textContent = live ? ui.liveBlurb : shownBars.length === 0 ? ui.emptyQuote : fixture.blurb[lang];
