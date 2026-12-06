@@ -600,7 +600,7 @@ export function startDesk(): void {
         if (lang === 'zh') freshnessParts.push(cacheInfo.stale ? `行情源暂不可用，显示 ${at} 的本地缓存` : `本地缓存 ${at}`);
         else freshnessParts.push(cacheInfo.stale ? `feeds unavailable, showing local copy from ${at}` : `local copy from ${at}`);
       }
-      else freshnessParts.push(ui.teachingPrices);
+      if (!live) freshnessParts.push(ui.teachingPrices);
       sourceLine.textContent = [source, ui.timeframeLine(requested, requested), freshnessParts.join(' · ')].filter(Boolean).join(' · ');
     }
     timeframeLine.textContent = '';
