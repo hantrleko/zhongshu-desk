@@ -192,7 +192,11 @@ export function keepValidBars(bars: readonly Bar[]): Bar[] {
  * The Tencent US 2-bar 2011+2026 payload is the motivating case.
  */
 export function assertUsableBars(bars: readonly Bar[], source: string): Bar[] {
-  const kept = keepValidBars(bars);
+  const valid = keepValidBars(bars);
+  // Forward-adjusted feeds can push old prices to zero or below after large payouts.
+  // That stretch cannot be read as price, so the series starts after the last such bar.
+  const lastNonPositive = valid.findLastIndex((bar) => bar.low <= 0);
+  const kept = valid.slice(lastNonPositive + 1);
   if (kept.length < 5) throw new QuoteError(`${source} returned too few complete bars.`, [source]);
   const gaps: number[] = [];
   for (let i = 1; i < kept.length; i += 1) gaps.push(kept[i].time - kept[i - 1].time);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.11.0
+
+- 新增自选结构扫描：列出每个自选的走势类型、相对最近中枢的位置和最近买卖点。
+- 新增形态统计：逐根推进记录买卖点首次出现的位置，统计之后 5/10/20 根的涨跌。
+- 新增行情本地缓存和自动刷新；行情源失败时显示上次缓存并注明。
+- 修复：前复权周线早期价格为负时整段行情被拒绝，导致周线和日周对照取不到数据；现在从最后一根非正价格之后开始。
+- 更新产品边界说明。
+
+- Added the watchlist structure scan.
+- Added walk-forward pattern statistics for marks at 5/10/20 bars.
+- Added a local quote cache and auto refresh; a saved copy is shown and labelled when feeds fail.
+- Fixed: forward-adjusted weekly history with negative early prices was rejected whole, leaving weekly charts and the daily/weekly comparison empty; the series now starts after the last non-positive bar.
+- Updated the product boundary.
+
 ## 1.10.0
 
 - 新增结构回放：逐根推进 K 线，说明每一根带来的笔、线段、中枢和买卖点变化。

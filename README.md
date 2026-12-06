@@ -10,7 +10,7 @@ This is for study and play. A stock is a game of who has the money and who has t
 
 ### 是什么
 
-中枢台是一个静态网页。打开就能看到 K 线、笔、线段和中枢。中枢画成色带，是画面上要看的东西。它不选股，不模拟下单，没有账户，也没有信息流。
+中枢台是一个静态网页。打开就能看到 K 线、笔、线段和中枢。中枢画成色带，是画面上要看的东西。它可以列出自选的结构状态，也可以统计当前图上买卖点之后的涨跌，但不给选股建议，不模拟下单，没有账户，也没有信息流。
 
 图上的一、二、三类买卖点是结构标注，不是交易信号。本站不是投资建议。
 
@@ -91,6 +91,7 @@ VITE_BASE=/your-repo/ npm run build
 11. **多级别联立**。图层里的「大级别」把上一级别的笔中枢叠画到当前图上，蓝色细框，区间是该中枢的 ZD–ZG，用来做区间套。对应关系：5 分钟看 30 分钟，15 分钟看 60 分钟，30 和 60 分钟看日线，日线看周线，周线没有上一级。样例数据的周线由日线合成；公开行情会另取一份上一级别的 K 线，取不到就不画。
 12. **结构回放**。图下方的「结构回放」只保留前 N 根 K 线重新计算，可以逐根前进、后退、拖动或自动播放。每前进一根，会说明这一根带来的变化：新增了笔、线段、中枢、买卖点，末笔延伸，或前面的笔被改写。回放时所有读数都只基于已显示的 K 线。
 13. **分享链接与导出**。网址会带上代码、周期、层级、图层、口径和语言，「复制链接」复制的就是当前视图。「导出 CSV / JSON」导出当前图上的笔、线段、中枢、扩展中枢、走势类型和买卖点，时间为 Unix 秒；CSV 是一张扁平表，用 `type` 列区分。
+14. **行情缓存与自动刷新**。取到的公开行情存在浏览器本地：分钟线 1 分钟内、日线和周线 10 分钟内再次打开直接用本地那份，并在数据来源处注明。行情源都失败时显示上一次存下的数据，同样注明时间。在输入框里提交代码会跳过缓存重新取。「自动刷新」每 60 秒重新取一次，页面在后台或回放时暂停。
 
 **可调口径**。图表设置里的「结构口径」有三个开关，默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。
 
@@ -106,13 +107,17 @@ K 线使用 [TradingView Lightweight Charts™](https://www.tradingview.com/) 5.
 
 ### 产品边界
 
-没有选股器，没有模拟盘，没有实盘下单，没有钱包，没有账户，没有社交信息流。
+没有模拟盘，没有实盘下单，没有钱包，没有账户，没有社交信息流。
+
+「扫描结构」只读固定的自选列表，按日线、笔级别给出每个代码的走势类型、现价相对最近中枢的位置和最近一个买卖点。它是状态清单，不排序、不打分、不筛全市场，不是选股器。
+
+「形态统计」只统计当前图这一段历史：逐根推进，在买卖点第一次出现的那根 K 线收盘记录，再量 5、10、20 根之后的涨跌。样本很少，不含交易成本、滑点和仓位，不是回测，也不构成建议。
 
 ## English
 
 ### What it is
 
-Zhongshu Desk is a static page for reading candles, strokes, segments, and hubs. The hub is drawn as a band. That is the thing on the screen. There is no screener, no paper trading, no account, and no feed.
+Zhongshu Desk is a static page for reading candles, strokes, segments, and hubs. The hub is drawn as a band. That is the thing on the screen. It can list the structure state of the watchlist and count what followed the marks on the current chart, but it gives no stock picks, no paper trading, no account, and no feed.
 
 First, second and third class buy and sell marks are structural notes, not trade signals. This is not investment advice.
 
@@ -193,6 +198,7 @@ The engine is `src/engine/`. The in-app methods note states the same rules.
 11. **Multi-level overlay.** The “Higher level” layer draws the stroke hubs of the level above onto the current chart as thin blue frames spanning that hub's ZD–ZG, for nested-interval reading. Mapping: 5m uses 30m, 15m uses 1h, 30m and 1h use daily, daily uses weekly, weekly has none. Lesson weekly bars are resampled from daily; live symbols fetch a second series for the higher level and draw nothing if it is unavailable.
 12. **Structure replay.** “Replay” under the chart recomputes on the first N bars only; step forward or back, drag, or play. Each forward step says what that bar changed: new strokes, segments, hubs or marks, the last stroke extending, or earlier strokes being rewritten. Every reading during replay uses only the bars shown.
 13. **Share links and export.** The address carries symbol, timeframe, level, layers, rules and language; “Copy link” copies the current view. “Export CSV / JSON” writes the strokes, segments, hubs, expanded hubs, trend types and marks on the chart, with times in Unix seconds; the CSV is one flat table keyed by a `type` column.
+14. **Quote cache and auto refresh.** Public quotes are kept in the browser: a copy younger than 1 minute for intraday or 10 minutes for daily and weekly is reused and labelled as such under the chart title. When every feed fails the last saved copy is shown, with its time. Submitting a symbol in the box skips the cache. “Auto refresh” re-reads every 60 seconds and pauses in the background and during replay.
 
 **Adjustable rules.** “Structure rules” in chart settings has three switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap.
 
@@ -208,4 +214,8 @@ Candles use [TradingView Lightweight Charts™](https://www.tradingview.com/) 5.
 
 ### Product boundary
 
-No screener, no paper trading, no live orders, no wallet, no accounts, no social feed.
+No paper trading, no live orders, no wallet, no accounts, no social feed.
+
+“Scan structure” reads only the fixed watchlist, on daily bars at stroke level, and gives each symbol's trend type, last close against its latest hub, and latest mark. It is a state list: no ranking, no scoring, no market-wide filter, not a screener.
+
+“Pattern statistics” covers only the history on the current chart: it walks bar by bar, records each mark at the close of the bar where it first appears, and measures the move 5, 10 and 20 bars later. Samples are few and ignore costs, slippage and sizing. It is not a backtest and not advice.

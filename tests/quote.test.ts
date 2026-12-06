@@ -253,6 +253,16 @@ describe('A-share and US payload parsers', () => {
     expect(() => assertUsableBars(bars, 'tencent')).toThrow(/gap|broken/i);
   });
 
+  it('starts a forward-adjusted series after its last non-positive bar', () => {
+    const week = 7 * 86_400;
+    const bar = (i: number, low: number) => ({ time: 1_700_000_000 + i * week, open: low + 0.1, high: low + 0.3, low, close: low + 0.2 });
+    const bars = [bar(0, -0.8), bar(1, -0.2), bar(2, 0), ...[3, 4, 5, 6, 7, 8].map((i) => bar(i, i))];
+    const kept = assertUsableBars(bars, 'tencent');
+    expect(kept).toHaveLength(6);
+    expect(kept[0].low).toBe(3);
+    expect(kept.every((item) => item.low > 0)).toBe(true);
+  });
+
   it('prefers Tencent then Eastmoney for an A-share daily request', async () => {
     const tencent = tencentDay;
     const eastmoney = eastmoneyDay;

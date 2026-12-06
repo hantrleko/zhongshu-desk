@@ -1,4 +1,4 @@
-import { buildResearch } from './research.ts';
+import { buildResearch, validResearchBars } from './research.ts';
 import { researchCopy, researchCommentary, scenarioText, trendTitle, levelPosition, rangeAssessment } from './research-copy.ts';
 import { loadComparison, matchesQuote, type ComparisonRow } from './comparison.ts';
 import { DeskChart, structureSwingLabels } from '../chart/desk-chart.ts';
@@ -29,6 +29,10 @@ import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
 import { exportCsv, exportFileName, exportJson } from './export.ts';
 import { clampReplay, replayCopy, replayDelta, replayLine, replayStart } from './replay.ts';
 import { readShare, writeShare } from './share.ts';
+import { loadQuoteCached, type QuoteStore } from '../data/quote-cache.ts';
+import { markStats, STAT_HORIZONS, walkForwardMarks, type KindStat } from '../engine/stats.ts';
+import { scanCopy, scanLine, scanSymbols, type ScanRow } from './scan.ts';
+import { statsCopy } from './stats-copy.ts';
 import { trendCopy, trendLine, upgradeLine } from './trend-copy.ts';
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
@@ -212,6 +216,23 @@ export function startDesk(): void {
   let replayCount: number | null = null;
   let replayTimer: number | null = null;
   let replayNote = '';
+  let cacheInfo: { cachedAt: number; stale: boolean } | null = null;
+  let autoRefresh = false;
+  let refreshing = false;
+  let scanSerial = 0;
+  let scanning = false;
+  const scanRows = new Map<string, ScanRow>();
+  let stats: KindStat[] | null = null;
+  const quoteStore: QuoteStore | null = (() => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+  const usableQuote = (quote: PublicQuote): boolean => validResearchBars(quote.bars);
+  const cachedQuote = async (symbol: string, tf: Timeframe): Promise<PublicQuote> =>
+    (await loadQuoteCached(symbol, tf, { store: quoteStore, load: fetchPublicQuote, valid: usableQuote })).quote;
   let engineOptions: EngineOptions = readStoredOptions();
   let analysis: Analysis = analyze(rawBars, engineOptions);
   let requestSerial = 0;
@@ -284,13 +305,69 @@ export function startDesk(): void {
     }
     if (higher === 'D' || higher === 'W') return;
     const symbol = live.symbol;
-    void fetchPublicQuote(symbol, higher)
+    void cachedQuote(symbol, higher)
       .then((quote) => {
         if (serial !== higherSerial || !matchesQuote(quote, symbol, higher)) return;
         higherBars = quote.bars;
         paint(false);
       })
       .catch(() => undefined);
+  }
+
+  function renderStats(): void {
+    const c = statsCopy(lang);
+    must<HTMLElement>('stats-title').textContent = c.title;
+    must<HTMLElement>('stats-note').textContent = c.note;
+    const run = must<HTMLButtonElement>('stats-run');
+    run.textContent = c.run;
+    run.disabled = shownBars.length === 0;
+    const body = must<HTMLElement>('stats-body');
+    body.replaceChildren();
+    if (stats === null) return;
+    if (stats.length === 0) {
+      body.append(element('p', 'meta', c.empty));
+      return;
+    }
+    const table = document.createElement('table');
+    table.className = 'stats-table';
+    const head = document.createElement('tr');
+    for (const title of [c.kind, c.count, ...STAT_HORIZONS.map((horizon) => c.horizon(horizon))]) {
+      const th = element('th', undefined, title);
+      th.setAttribute('scope', 'col');
+      head.append(th);
+    }
+    table.append(head);
+    const names = markNames(lang);
+    for (const stat of stats) {
+      const row = document.createElement('tr');
+      const th = element('th', undefined, names[stat.kind]);
+      th.setAttribute('scope', 'row');
+      row.append(th, element('td', undefined, c.countCell(stat)));
+      for (const horizon of stat.horizons) row.append(element('td', undefined, c.cell(horizon)));
+      table.append(row);
+    }
+    body.append(table);
+  }
+
+  /** Re-read the live quote from the network without the loading banner; failures keep the chart as is. */
+  async function refreshQuietly(): Promise<void> {
+    if (!live || refreshing || replayCount !== null || notice.kind === 'loading' || document.hidden) return;
+    const symbol = live.symbol;
+    const tf = shownTimeframe();
+    const serial = requestSerial;
+    refreshing = true;
+    try {
+      const loaded = await loadQuoteCached(symbol, tf, { store: quoteStore, load: fetchPublicQuote, valid: usableQuote, force: true });
+      if (serial !== requestSerial || replayCount !== null || loaded.stale || !matchesQuote(loaded.quote, symbol, tf)) return;
+      lastQuote = loaded.quote;
+      cacheInfo = null;
+      rememberQuote(loaded.quote);
+      useBars(loaded.quote.bars, false);
+    } catch {
+      // The next tick tries again.
+    } finally {
+      refreshing = false;
+    }
   }
 
   function renderTrends(): void {
@@ -486,6 +563,7 @@ export function startDesk(): void {
   /** Analyse and draw the full series, or its first `replayCount` bars while replaying. */
   function showBars(fit: boolean): void {
     shownBars = replayCount === null ? fullBars : fullBars.slice(0, replayCount);
+    stats = null;
     chart.setReferenceLevel();
     selectedLevel = null;
     try {
@@ -517,6 +595,11 @@ export function startDesk(): void {
       if (stamp) freshnessParts.push(ui.lastBar(stamp));
       freshnessParts.push(ui.notRealtime);
       if (live) freshnessParts.push(lastQuote?.delayed ? ui.delayedYes : ui.maybeDelayed);
+      if (live && cacheInfo) {
+        const at = new Date(cacheInfo.cachedAt).toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+        if (lang === 'zh') freshnessParts.push(cacheInfo.stale ? `行情源暂不可用，显示 ${at} 的本地缓存` : `本地缓存 ${at}`);
+        else freshnessParts.push(cacheInfo.stale ? `feeds unavailable, showing local copy from ${at}` : `local copy from ${at}`);
+      }
       else freshnessParts.push(ui.teachingPrices);
       sourceLine.textContent = [source, ui.timeframeLine(requested, requested), freshnessParts.join(' · ')].filter(Boolean).join(' · ');
     }
@@ -571,6 +654,14 @@ export function startDesk(): void {
     const active = live?.symbol ?? (shownBars.length && !live ? '' : '');
     const current = live?.symbol ?? customSymbol.value.trim().toUpperCase();
     watchItems.replaceChildren();
+    const scanButton = must<HTMLButtonElement>('scan-run');
+    scanButton.textContent = scanning ? scanCopy(lang).running : scanCopy(lang).run;
+    scanButton.title = scanCopy(lang).tip;
+    scanButton.disabled = scanning;
+    const refreshChip = must<HTMLButtonElement>('auto-refresh');
+    refreshChip.textContent = lang === 'zh' ? '自动刷新' : 'Auto refresh';
+    refreshChip.title = lang === 'zh' ? '每 60 秒重新读取一次公开行情，页面在后台或回放时暂停。' : 'Re-reads the public quote every 60 seconds; paused in the background and during replay.';
+    refreshChip.setAttribute('aria-pressed', autoRefresh ? 'true' : 'false');
     for (const item of WATCHLIST) {
       if (market !== 'other' && item.market !== market) continue;
       const button = document.createElement('button');
@@ -589,6 +680,12 @@ export function startDesk(): void {
       button.append(code, change);
       const name = snapshot?.name ?? WATCH_NAMES[mapped.display] ?? WATCH_NAMES[item.symbol];
       if (name) button.append(element('span', 'watch-name', name));
+      const scanned = scanRows.get(item.symbol);
+      if (scanned) {
+        const sc = scanCopy(lang);
+        const words = scanned.status === 'ready' ? scanLine(scanned.result, lang) : scanned.status === 'failed' ? sc.failed : sc.loading;
+        button.append(element('span', 'watch-scan', words));
+      }
       button.addEventListener('click', () => {
         customSymbol.value = item.symbol;
         void loadLive(item.symbol);
@@ -751,6 +848,7 @@ export function startDesk(): void {
     renderResearch(latest);
     renderComparison();
     renderTrends();
+    renderStats();
     renderList(hubs, marks);
     if (stage) stage.setAttribute('aria-busy', 'false');
     if (announceSelection) announce();
@@ -1145,7 +1243,7 @@ export function startDesk(): void {
     });
   }
 
-  async function loadLive(symbol: string, requestedTimeframe: Timeframe = timeframe): Promise<void> {
+  async function loadLive(symbol: string, requestedTimeframe: Timeframe = timeframe, force = false): Promise<void> {
     const serial = ++requestSerial;
     if (stage) stage.setAttribute('aria-busy', 'true');
     notice = { kind: 'loading', symbol, timeframe: requestedTimeframe };
@@ -1155,8 +1253,10 @@ export function startDesk(): void {
     try {
       const mapped = mapSymbol(symbol);
       if (mapped.market === 'ashare' || mapped.market === 'us') market = mapped.market;
-      const quote = await fetchPublicQuote(symbol, requestedTimeframe);
+      const loaded = await loadQuoteCached(symbol, requestedTimeframe, { store: quoteStore, load: fetchPublicQuote, valid: usableQuote, force });
+      const quote = loaded.quote;
       if (serial !== requestSerial) return;
+      cacheInfo = loaded.cachedAt === undefined ? null : { cachedAt: loaded.cachedAt, stale: loaded.stale === true };
       if (!matchesQuote(quote, symbol, requestedTimeframe)) throw new Error(lang === 'zh' ? '行情周期或数据校验未通过。' : 'Quote interval or data validation failed.');
       timeframe = quote.timeframe;
       live = { symbol: quote.display, source: quote.source, name: quote.name };
@@ -1168,7 +1268,7 @@ export function startDesk(): void {
       persistDisplaySymbol(quote.display);
       comparisonRows = (['D', 'W'] as const).map(tf => ({ timeframe: tf, status: 'loading' }));
       useBars(quote.bars, true);
-      void loadComparison(quote, fetchPublicQuote, (row) => {
+      void loadComparison(quote, cachedQuote, (row) => {
         comparisonRows = comparisonRows.map(previous => previous.timeframe === row.timeframe ? row : previous);
         renderComparison();
         if (row.status === 'ready' && row.timeframe === higherTimeframe(shownTimeframe()) && higherBars.length === 0) {
@@ -1274,7 +1374,7 @@ export function startDesk(): void {
       customSymbol.focus();
       return;
     }
-    void loadLive(symbol);
+    void loadLive(symbol, timeframe, true);
   });
 
   levelBi.addEventListener('click', () => {
@@ -1386,6 +1486,34 @@ export function startDesk(): void {
     };
     download(exportFileName(exportName(), shownTimeframe(), 'json'), exportJson(analysis, meta), 'application/json');
   });
+
+  must<HTMLElement>('stats-run').addEventListener('click', () => {
+    stats = markStats(walkForwardMarks(shownBars, level, engineOptions), shownBars);
+    renderStats();
+  });
+  must<HTMLElement>('scan-run').addEventListener('click', () => {
+    const serial = ++scanSerial;
+    const symbols = WATCHLIST.filter((item) => market === 'other' || item.market === market).map((item) => item.symbol);
+    const options = engineOptions;
+    scanning = true;
+    scanRows.clear();
+    void scanSymbols(symbols, async (symbol) => (await cachedQuote(symbol, 'D')).bars, (symbol, row) => {
+      scanRows.set(symbol, row);
+      renderWatchlist();
+    }, options, () => serial === scanSerial).finally(() => {
+      if (serial !== scanSerial) return;
+      scanning = false;
+      renderWatchlist();
+    });
+  });
+  must<HTMLElement>('auto-refresh').addEventListener('click', () => {
+    autoRefresh = !autoRefresh;
+    renderWatchlist();
+    if (autoRefresh) void refreshQuietly();
+  });
+  window.setInterval(() => {
+    if (autoRefresh) void refreshQuietly();
+  }, 60_000);
 
   const shared = readShare(window.location.search);
   if (shared.timeframe) timeframe = shared.timeframe;
