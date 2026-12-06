@@ -26,6 +26,9 @@ export function trendLine(trend: TrendType, lang: Lang): string {
 
 export function upgradeLine(upgrade: HubUpgrade, price: (value: number) => string, lang: Lang): string {
   const band = `${price(upgrade.low)}–${price(upgrade.high)}`;
+  if (upgrade.cause === 'nine') {
+    return lang === 'zh' ? `延伸到九段以上，升级为高一级中枢 ${band}` : `Extended to nine swings or more; upgraded to a higher-level hub ${band}`;
+  }
   return lang === 'zh'
     ? `与相邻中枢波动区间重叠，扩展为高一级中枢 ${band}（${upgrade.hubIds.length}\u00a0个中枢）`
     : `Fluctuation ranges overlap; expanded into a higher-level hub ${band} (${upgrade.hubIds.length}\u00a0hubs)`;

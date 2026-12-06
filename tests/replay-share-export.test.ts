@@ -57,7 +57,7 @@ describe('structure export', () => {
     for (const line of lines) expect(line.split(',')).toHaveLength(width);
     const count = (type: string): number => lines.filter((line) => line.startsWith(`${type},`)).length;
     expect(count('stroke')).toBe(analysis.bi.length);
-    expect(count('segment')).toBe(analysis.segments.length);
+    expect(count('segment')).toBe(analysis.segments.length + analysis.superSegments.length);
     expect(count('hub')).toBe(analysis.biHubs.length + analysis.segmentHubs.length);
     expect(count('mark')).toBe(analysis.biMarks.length + analysis.segmentMarks.length);
     expect(count('trend')).toBe(analysis.biTrends.length + analysis.segmentTrends.length);

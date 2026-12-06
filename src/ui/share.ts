@@ -23,7 +23,7 @@ const LAYER_KEYS = [
 /** Write the view into query parameters. `symbol` and unrelated parameters are left alone. */
 export function writeShare(params: URLSearchParams, state: ShareState): URLSearchParams {
   params.set('tf', state.timeframe);
-  params.set('level', state.level === 'segment' ? 'seg' : 'bi');
+  params.set('level', state.level === 'segment' ? 'seg' : state.level === 'super' ? 'super' : 'bi');
   let layers = LAYER_KEYS.filter(([, key]) => state.layers[key]).map(([letter]) => letter).join('');
   if (state.ma) layers += 'm';
   if (state.higher) layers += 'h';
@@ -47,6 +47,7 @@ export function readShare(search: string): Partial<ShareState> {
   const level = params.get('level');
   if (level === 'bi') out.level = 'bi';
   if (level === 'seg') out.level = 'segment';
+  if (level === 'super') out.level = 'super';
   const layers = params.get('layers');
   if (layers !== null && /^(-|[bszpmh]+)$/.test(layers)) {
     out.layers = { bi: layers.includes('b'), seg: layers.includes('s'), zs: layers.includes('z'), bsp: layers.includes('p') };

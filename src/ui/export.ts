@@ -18,10 +18,11 @@ export function exportJson(analysis: Analysis, meta: ExportMeta): string {
       meta,
       strokes: analysis.bi,
       segments: analysis.segments,
-      hubs: [...analysis.biHubs, ...analysis.segmentHubs],
-      expandedHubs: [...analysis.biUpgrades, ...analysis.segmentUpgrades],
-      trends: [...analysis.biTrends, ...analysis.segmentTrends],
-      marks: [...analysis.biMarks, ...analysis.segmentMarks],
+      higherSegments: analysis.superSegments,
+      hubs: [...analysis.biHubs, ...analysis.segmentHubs, ...analysis.superHubs],
+      expandedHubs: [...analysis.biUpgrades, ...analysis.segmentUpgrades, ...analysis.superUpgrades],
+      trends: [...analysis.biTrends, ...analysis.segmentTrends, ...analysis.superTrends],
+      marks: [...analysis.biMarks, ...analysis.segmentMarks, ...analysis.superMarks],
     },
     null,
     2,
@@ -57,25 +58,32 @@ export function exportCsv(analysis: Analysis): string {
       state: seg.finished ? 'finished' : 'unfinished',
     });
   }
-  for (const hub of [...analysis.biHubs, ...analysis.segmentHubs]) {
+  for (const seg of analysis.superSegments) {
+    rows.push({
+      type: 'segment', id: seg.id, level: 'super', kind: seg.direction, start_time: seg.startTime, end_time: seg.endTime,
+      start_price: seg.startPrice, end_price: seg.endPrice, high: seg.high, low: seg.low,
+      state: seg.finished ? 'finished' : 'unfinished',
+    });
+  }
+  for (const hub of [...analysis.biHubs, ...analysis.segmentHubs, ...analysis.superHubs]) {
     rows.push({
       type: 'hub', id: hub.id, level: hub.level, kind: hub.extended ? 'extended' : 'core', start_time: hub.startTime,
       end_time: hub.endTime, high: hub.zg, low: hub.zd, zg: hub.zg, zd: hub.zd, gg: hub.gg, dd: hub.dd, state: hub.status,
     });
   }
-  for (const up of [...analysis.biUpgrades, ...analysis.segmentUpgrades]) {
+  for (const up of [...analysis.biUpgrades, ...analysis.segmentUpgrades, ...analysis.superUpgrades]) {
     rows.push({
-      type: 'expanded_hub', id: up.id, level: up.level, kind: up.hubIds.join(' '), start_time: up.startTime,
+      type: up.cause === 'nine' ? 'nine_swing_hub' : 'expanded_hub', id: up.id, level: up.level, kind: up.hubIds.join(' '), start_time: up.startTime,
       end_time: up.endTime, high: up.high, low: up.low, gg: up.gg, dd: up.dd,
     });
   }
-  for (const trend of [...analysis.biTrends, ...analysis.segmentTrends]) {
+  for (const trend of [...analysis.biTrends, ...analysis.segmentTrends, ...analysis.superTrends]) {
     rows.push({
       type: 'trend', id: trend.id, level: trend.level, kind: trend.kind, start_time: trend.startTime,
       end_time: trend.endTime, state: trend.state,
     });
   }
-  for (const mark of [...analysis.biMarks, ...analysis.segmentMarks]) {
+  for (const mark of [...analysis.biMarks, ...analysis.segmentMarks, ...analysis.superMarks]) {
     rows.push({
       type: 'mark', id: mark.hubId, level: mark.level, kind: mark.kind, start_time: mark.time, end_time: mark.time,
       start_price: mark.price, end_price: mark.price, pending: mark.pending,

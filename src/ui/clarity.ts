@@ -71,7 +71,7 @@ export function emptyHubReason(input: {
   finishedSegments: number;
   timeframe: Timeframe;
 }): EmptyHubReason {
-  if (input.level === 'segment') {
+  if (input.level !== 'bi') {
     return {
       kind: 'need-segments',
       segments: input.segmentCount,

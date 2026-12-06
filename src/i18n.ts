@@ -26,6 +26,9 @@ interface Copy {
   level: string;
   levelBi: string;
   levelSeg: string;
+  levelSuper: string;
+  tipLevelSuper: string;
+  levelNoteSuper: string;
   hubs: string;
   skip: string;
   tfGroup: string;
@@ -191,11 +194,11 @@ function stageReadingEn(input: ReadingInput): string {
 }
 
 function hubTitleZh(level: HubLevel, index: number): string {
-  return `震荡区间 ${index} · ${level === 'bi' ? '按笔构成' : '按线段构成'}`;
+  return `震荡区间 ${index} · ${level === 'bi' ? '按笔构成' : level === 'segment' ? '按线段构成' : '按高级段构成'}`;
 }
 
 function hubTitleEn(level: HubLevel, index: number): string {
-  return `Range ${index} · built from ${level === 'bi' ? 'strokes' : 'segments'}`;
+  return `Range ${index} · built from ${level === 'bi' ? 'strokes' : level === 'segment' ? 'segments' : 'higher segments'}`;
 }
 
 function countsZh(bars: number, strokes: number, segments: number, hubs: number, marks: number): string {
@@ -223,6 +226,9 @@ const zh: Copy = {
   level: '层级',
   levelBi: '笔中枢',
   levelSeg: '线段中枢',
+  levelSuper: '高级段中枢',
+  tipLevelSuper: '把线段当作笔，再划一次线段（线段的线段），用它来找中枢。',
+  levelNoteSuper: '金线是“线段的线段”：把线段当作笔再划一次。矩形是按它找出的中枢，数据不够长时通常没有。',
   hubs: '缠论状态',
   skip: '跳到技术研判',
   tfGroup: '周期',
@@ -397,6 +403,9 @@ const en: Copy = {
   level: 'Level',
   levelBi: 'Read by strokes',
   levelSeg: 'Read by segments',
+  levelSuper: 'Higher segments',
+  tipLevelSuper: 'Read segments as strokes and build segments again, then find hubs from those.',
+  levelNoteSuper: 'The gold line is a segment of segments. Rectangles are hubs found from it; short histories usually have none.',
   hubs: 'Chan state',
   skip: 'Skip to technical assessment',
   tfGroup: 'Timeframe',

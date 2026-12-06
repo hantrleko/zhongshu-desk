@@ -81,7 +81,7 @@ export function pulledToZero(macd: readonly MacdPoint[], enter: ForceSwing, leav
 
 function isPending(swings: readonly Swing[], index: number, level: HubLevel): boolean {
   if (index !== swings.length - 1) return false;
-  return level === 'segment' ? (swings[index] as Segment).finished === false : true;
+  return level === 'bi' ? true : (swings[index] as Segment).finished === false;
 }
 
 function sameDirectionTrend(previous: Hub | undefined, hub: Hub, direction: Direction): boolean {

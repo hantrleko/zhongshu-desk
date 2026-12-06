@@ -70,7 +70,10 @@ export interface Segment {
   biIds: string[];
 }
 
-export type HubLevel = 'bi' | 'segment';
+/** `super` is one recursion up: segments built from segments (线段的线段). */
+export type HubLevel = 'bi' | 'segment' | 'super';
+
+export const HUB_LEVELS: readonly HubLevel[] = ['bi', 'segment', 'super'];
 export type HubStatus = 'active' | 'left-up' | 'left-down';
 
 export interface Hub {
@@ -134,9 +137,13 @@ export interface Divergence {
   metric: 'area' | 'peak' | 'slope' | 'volume';
 }
 
-/** A higher-level hub made by expansion of same-level hubs whose [DD, GG] ranges overlap. */
+/**
+ * A higher-level hub. `expand` merges same-level hubs whose [DD, GG] ranges overlap;
+ * `nine` is a single hub that extended to nine swings or more.
+ */
 export interface HubUpgrade {
   id: string;
+  cause: 'expand' | 'nine';
   level: HubLevel;
   hubIds: string[];
   startTime: number;
@@ -175,4 +182,10 @@ export interface Analysis {
   segmentUpgrades: HubUpgrade[];
   biTrends: TrendType[];
   segmentTrends: TrendType[];
+  /** Segments built from segments, with their own hubs, marks and trends. */
+  superSegments: Segment[];
+  superHubs: Hub[];
+  superMarks: Mark[];
+  superUpgrades: HubUpgrade[];
+  superTrends: TrendType[];
 }

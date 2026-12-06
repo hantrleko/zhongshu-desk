@@ -23,7 +23,7 @@ import {
   type PublicQuote,
   type QuoteSource,
 } from '../data/quote.ts';
-import { analyze } from '../engine/analyze.ts';
+import { analyze, levelView } from '../engine/analyze.ts';
 import { ENGINE_FLAGS, FORCE_METRICS, type EngineOptions } from '../engine/options.ts';
 import { divergenceLine, markNames } from './mark-copy.ts';
 import { higherBands, higherCopy, higherTimeframe } from './higher-level.ts';
@@ -38,7 +38,7 @@ import { trendCopy, trendKindName, trendLine, trendStateName, upgradeLine } from
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions, STRUCTURE_FLAGS } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
-import type { Analysis, Bar, Hub, HubLevel, HubUpgrade, Mark, TrendType } from '../engine/types.ts';
+import type { Analysis, Bar, Hub, HubLevel, HubUpgrade, Mark, Segment, TrendType } from '../engine/types.ts';
 import { formatChange, formatDayNowrap, formatDayRange, formatPercent, formatPrice, formatVolume } from '../format.ts';
 import { copy, type Lang, type ReadingInput } from '../i18n.ts';
 
@@ -174,6 +174,7 @@ export function startDesk(): void {
   const structureCount = must<HTMLElement>('structure-count');
   const levelBi = must<HTMLButtonElement>('level-bi');
   const levelSeg = must<HTMLButtonElement>('level-seg');
+  const levelSuper = must<HTMLButtonElement>('level-super');
   const fitAll = must<HTMLButtonElement>('fit-all');
   const layerAll = must<HTMLButtonElement>('layer-all');
   const layerNone = must<HTMLButtonElement>('layer-none');
@@ -257,16 +258,21 @@ export function startDesk(): void {
     return copy(lang);
   }
 
+  /** The gold line: segments, or segments of segments at the top level. */
+  function levelSegments(): Segment[] {
+    return level === 'super' ? analysis.superSegments : analysis.segments;
+  }
+
   function activeHubs(): Hub[] {
-    return level === 'bi' ? analysis.biHubs : analysis.segmentHubs;
+    return levelView(analysis, level).hubs;
   }
 
   function activeUpgrades(): HubUpgrade[] {
-    return level === 'bi' ? analysis.biUpgrades : analysis.segmentUpgrades;
+    return levelView(analysis, level).upgrades;
   }
 
   function activeTrends(): TrendType[] {
-    return level === 'bi' ? analysis.biTrends : analysis.segmentTrends;
+    return levelView(analysis, level).trends;
   }
 
   function chartFrames(): DrawnFrame[] {
@@ -512,7 +518,7 @@ export function startDesk(): void {
   }
 
   function activeMarks(): Mark[] {
-    return level === 'bi' ? analysis.biMarks : analysis.segmentMarks;
+    return levelView(analysis, level).marks;
   }
 
   function currentFixture(): Fixture {
@@ -600,6 +606,7 @@ export function startDesk(): void {
     layerBsp.setAttribute('aria-label', ui.tipBsp);
     levelBi.title = ui.tipLevelBi;
     levelSeg.title = ui.tipLevelSeg;
+    levelSuper.title = ui.tipLevelSuper;
     footerAdvice.textContent = ui.advice;
     const link = document.createElement('a');
     link.href = 'https://www.tradingview.com/';
@@ -929,9 +936,11 @@ export function startDesk(): void {
         ? ''
         : level === 'bi'
           ? ui.levelNoteBi
-          : analysis.segmentHubs.length === 0
-            ? ui.levelNoteSegEmpty
-            : ui.levelNoteSeg;
+          : level === 'super'
+            ? ui.levelNoteSuper
+            : analysis.segmentHubs.length === 0
+              ? ui.levelNoteSegEmpty
+              : ui.levelNoteSeg;
     structureCount.textContent =
       shownBars.length === 0
         ? ''
@@ -940,6 +949,8 @@ export function startDesk(): void {
     levelSeg.textContent = `${ui.levelSeg} ${analysis.segmentHubs.length}`;
     levelBi.setAttribute('aria-label', `${ui.levelBi} ${analysis.biHubs.length}. ${ui.tipLevelBi}`);
     levelSeg.setAttribute('aria-label', `${ui.levelSeg} ${analysis.segmentHubs.length}. ${ui.tipLevelSeg}`);
+    levelSuper.textContent = `${ui.levelSuper} ${analysis.superHubs.length}`;
+    levelSuper.setAttribute('aria-label', `${ui.levelSuper} ${analysis.superHubs.length}. ${ui.tipLevelSuper}`);
     layerAll.textContent = ui.showAll;
     layerNone.textContent = ui.hideAll;
     layerMa.textContent = ui.maLayer;
@@ -978,6 +989,7 @@ export function startDesk(): void {
     renderRules();
     levelBi.setAttribute('aria-pressed', level === 'bi' ? 'true' : 'false');
     levelSeg.setAttribute('aria-pressed', level === 'segment' ? 'true' : 'false');
+    levelSuper.setAttribute('aria-pressed', level === 'super' ? 'true' : 'false');
     marketA.setAttribute('aria-pressed', market === 'ashare' ? 'true' : 'false');
     marketUs.setAttribute('aria-pressed', market === 'us' ? 'true' : 'false');
     chartHost.setAttribute('aria-label', ui.chartSummary(studyTitle.textContent || '', hubs.length));
@@ -985,7 +997,7 @@ export function startDesk(): void {
     chart.setLocale(lang === 'zh' ? 'zh-Hans' : 'en-US');
     const visible = applyLayerVisibility(layers, {
       bi: analysis.bi,
-      segments: analysis.segments,
+      segments: levelSegments(),
       hubs,
       marks,
     });
@@ -1162,7 +1174,7 @@ export function startDesk(): void {
     const c = researchCopy(lang);
     const provisional = latest ? (level === 'bi'
       ? latest.memberIds.includes(analysis.bi.at(-1)?.id ?? '')
-      : analysis.segments.some(segment => latest.memberIds.includes(segment.id) && !segment.finished)) : false;
+      : levelSegments().some(segment => latest.memberIds.includes(segment.id) && !segment.finished)) : false;
     const r = buildResearch(shownBars, latest, provisional);
     must<HTMLElement>('research-title').textContent = c.title;
     must<HTMLElement>('levels-title').textContent = c.levels;
@@ -1353,12 +1365,12 @@ export function startDesk(): void {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.hubId : undefined;
     hubList.replaceChildren();
     if (hubs.length === 0) {
-      const finished = analysis.segments.filter((segment) => segment.finished).length;
+      const finished = levelSegments().filter((segment) => segment.finished).length;
       const reason = emptyHubReason({
         level,
         barCount: shownBars.length,
         strokeCount: analysis.bi.length,
-        segmentCount: analysis.segments.length,
+        segmentCount: levelSegments().length,
         finishedSegments: finished,
         timeframe: shownTimeframe(),
       });
@@ -1574,6 +1586,13 @@ export function startDesk(): void {
   });
   levelSeg.addEventListener('click', () => {
     level = 'segment';
+    chart.setReferenceLevel();
+    selectedLevel = null;
+    selectedId = null;
+    paint(false);
+  });
+  levelSuper.addEventListener('click', () => {
+    level = 'super';
     chart.setReferenceLevel();
     selectedLevel = null;
     selectedId = null;

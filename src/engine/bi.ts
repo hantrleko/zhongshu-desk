@@ -1,5 +1,5 @@
 import { biMinDistance, DEFAULT_ENGINE_OPTIONS, type EngineOptions } from './options.ts';
-import type { Bi, Fractal, MergedBar } from './types.ts';
+import type { Bar, Bi, Fractal, MergedBar } from './types.ts';
 
 /**
  * Center-to-center distance on merged bars.
@@ -39,10 +39,22 @@ function spanExtremes(
   return { maxHigh, minLow };
 }
 
+/** Raw bars behind a merged series, for the gap rule. Set by `buildBi`. */
+const rawBars = new WeakMap<readonly MergedBar[], readonly Bar[]>();
+
 /** New-style strokes also need 3 raw bars strictly between the two center bars. */
 function hasEnoughRawBars(start: Fractal, end: Fractal, merged: readonly MergedBar[], options: EngineOptions): boolean {
   if (options.biMode !== 'new') return true;
-  return merged[end.index].startIndex - merged[start.index].endIndex - 1 >= 3;
+  const from = merged[start.index].endIndex;
+  const to = merged[end.index].startIndex;
+  let count = to - from - 1;
+  const bars = options.biGapAsBar ? rawBars.get(merged) : undefined;
+  if (bars) {
+    for (let i = from + 1; i <= to; i += 1) {
+      if (bars[i].low > bars[i - 1].high || bars[i].high < bars[i - 1].low) count += 1;
+    }
+  }
+  return count >= 3;
 }
 
 /**
@@ -157,7 +169,9 @@ export function buildBi(
   fractals: readonly Fractal[],
   merged: readonly MergedBar[],
   options: EngineOptions = DEFAULT_ENGINE_OPTIONS,
+  bars?: readonly Bar[],
 ): Bi[] {
+  if (bars) rawBars.set(merged, bars);
   const endpoints: Fractal[] = [];
   for (const fractal of fractals) {
     for (;;) {

@@ -1,4 +1,4 @@
-import { analyze } from './analyze.ts';
+import { analyze, levelView } from './analyze.ts';
 import type { EngineOptions } from './options.ts';
 import { MARK_KINDS, type Bar, type HubLevel, type Mark } from './types.ts';
 
@@ -32,7 +32,7 @@ export function walkForwardMarks(
     let marks: Mark[];
     try {
       const analysis = analyze(bars.slice(0, count), options);
-      marks = level === 'bi' ? analysis.biMarks : analysis.segmentMarks;
+      marks = levelView(analysis, level).marks;
     } catch {
       return [];
     }

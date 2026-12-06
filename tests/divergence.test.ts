@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeMacd } from '../src/data/indicators.ts';
-import { analyze } from '../src/engine/analyze.ts';
+import { analyze, buildSuperSegments, levelView } from '../src/engine/analyze.ts';
 import { findFirstSecond, pulledToZero, swingArea, swingForce } from '../src/engine/divergence.ts';
 import { resolveEngineOptions } from '../src/engine/options.ts';
 import { findHubs, type Swing } from '../src/engine/hub.ts';
@@ -183,5 +183,52 @@ describe('MACD area divergence', () => {
     for (const key of ['divergenceTight', 'divergenceZeroPull', 'secondRetraceLimit'] as const) {
       expect(analyze(bars300308.bars, { [key]: true }).biMarks.length).toBeLessThanOrEqual(base);
     }
+  });
+});
+
+describe('higher levels and stroke details', () => {
+  const zig = (count: number, amplitude: (index: number) => number): Bar[] => {
+    const bars: Bar[] = [];
+    let price = 100;
+    for (let leg = 0; leg < count; leg += 1) {
+      const step = (leg % 2 === 0 ? 1 : -1) * amplitude(leg);
+      for (let i = 0; i < 6; i += 1) {
+        price += step / 6;
+        bars.push({ time: (bars.length + 1) * DAY, open: price - step / 12, high: price + 0.4 + Math.abs(step) / 12, low: price - 0.4 - Math.abs(step) / 12, close: price });
+      }
+    }
+    return bars;
+  };
+
+  it('reports a hub of nine swings as a higher-level hub only when asked', () => {
+    const bars = zig(16, () => 10);
+    const plain = analyze(bars);
+    const long = plain.biHubs.filter((hub) => hub.memberIds.length >= 9);
+    expect(long.length).toBeGreaterThan(0);
+    expect(plain.biUpgrades.some((item) => item.cause === 'nine')).toBe(false);
+    const nine = analyze(bars, { hubNineUpgrade: true }).biUpgrades.filter((item) => item.cause === 'nine');
+    expect(nine.map((item) => item.hubIds[0])).toEqual(long.map((hub) => hub.id));
+    expect(nine[0].high).toBe(long[0].zg);
+    expect(nine[0].low).toBe(long[0].zd);
+  });
+
+  it('builds segments of segments from the same rule and keeps them inside their members', () => {
+    const analysis = analyze(bars300308.bars);
+    expect(buildSuperSegments(analysis.segments, resolveEngineOptions())).toEqual(analysis.superSegments);
+    const ids = new Set(analysis.segments.map((segment) => segment.id));
+    for (const item of analysis.superSegments) {
+      expect(item.id.startsWith('super-')).toBe(true);
+      expect(item.biIds.length).toBeGreaterThanOrEqual(3);
+      expect(item.biIds.every((id) => ids.has(id))).toBe(true);
+    }
+    expect(levelView(analysis, 'super').hubs).toBe(analysis.superHubs);
+    expect(analysis.superHubs.every((hub) => hub.level === 'super')).toBe(true);
+  });
+
+  it('counts a gap as one more bar for new-style strokes, never fewer strokes', () => {
+    const base = analyze(bars300308.bars, { biMode: 'new' }).bi.length;
+    const gap = analyze(bars300308.bars, { biMode: 'new', biGapAsBar: true }).bi.length;
+    expect(gap).toBeGreaterThanOrEqual(base);
+    expect(analyze(bars300308.bars, { biGapAsBar: true }).bi).toEqual(analyze(bars300308.bars).bi);
   });
 });

@@ -1,3 +1,4 @@
+import { NINE_SWINGS } from './options.ts';
 import type { Hub, HubLevel, HubUpgrade, Mark, TrendType } from './types.ts';
 
 /**
@@ -33,6 +34,7 @@ export function findUpgrades(hubs: readonly Hub[], level: HubLevel): HubUpgrade[
     const members = hubs.slice(index, end + 1);
     upgrades.push({
       id: `${level}-upgrade-${upgrades.length + 1}`,
+      cause: 'expand',
       level,
       hubIds: members.map((hub) => hub.id),
       startTime: first.startTime,
@@ -45,6 +47,28 @@ export function findUpgrades(hubs: readonly Hub[], level: HubLevel): HubUpgrade[
     index = end + 1;
   }
   return upgrades;
+}
+
+/**
+ * Nine-swing upgrade (中枢升级). A hub that extended to nine swings or more and is not already
+ * part of an expansion is reported as a higher-level hub with the same band.
+ */
+export function findNineUpgrades(hubs: readonly Hub[], expansions: readonly HubUpgrade[], level: HubLevel): HubUpgrade[] {
+  const taken = new Set(expansions.flatMap((item) => item.hubIds));
+  return hubs
+    .filter((hub) => hub.memberIds.length >= NINE_SWINGS && !taken.has(hub.id))
+    .map((hub, index) => ({
+      id: `${level}-nine-${index + 1}`,
+      cause: 'nine' as const,
+      level,
+      hubIds: [hub.id],
+      startTime: hub.startTime,
+      endTime: hub.endTime,
+      high: hub.zg,
+      low: hub.zd,
+      gg: hub.gg,
+      dd: hub.dd,
+    }));
 }
 
 interface Unit {

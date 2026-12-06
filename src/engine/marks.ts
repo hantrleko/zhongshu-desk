@@ -26,7 +26,7 @@ export function findThirdClass(
     if (leaveIndex >= swings.length) continue;
     const push = (kind: Mark['kind'], swing: Swing, index: number): void => {
       const last = index === swings.length - 1;
-      const unfinished = level === 'segment' ? (swing as Segment).finished === false : true;
+      const unfinished = level === 'bi' ? true : (swing as Segment).finished === false;
       marks.push({
         kind,
         time: swing.endTime,
