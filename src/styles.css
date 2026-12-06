@@ -340,6 +340,7 @@ button:hover:not(:disabled) { background: var(--card-selected); }
 .settings-body .chip[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-text); background: rgb(var(--gold-rgb) / .08); }
 .settings-body .segmented { border: 0; gap: 6px; }
 .settings-body .segmented .chip { border: 1px solid var(--line); margin: 0; font-family: var(--sans); }
+.settings-body .segmented .chip[aria-pressed="true"] { border-color: var(--gold); }
 .settings-body .chip-label { font-family: var(--serif); color: var(--gold-text); letter-spacing: .12em; }
 .range-tools { border-bottom: 0; padding-bottom: 0; }
 #methods-open { border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--muted); padding-top: 12px; text-align: left; }
