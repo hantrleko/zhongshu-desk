@@ -119,14 +119,22 @@ export class DeskChart {
   private lineToken = '';
   private referenceLine: IPriceLine | null = null;
   private barTimes: number[] = [];
+  private up = UP;
+  private down = DOWN;
+  private readonly paneLabels: HTMLElement[] = [];
+  private readonly container: HTMLElement;
+  private maLegend: Array<{ period: number; color: string }> = [];
 
   constructor(container: HTMLElement, onSelect: (id: string) => void) {
+    this.container = container;
     const bg = cssVar('--bg', '#07080a');
     const text = cssVar('--text', '#e8eaed');
     const grid = cssVar('--grid', '#161a20');
     const line = cssVar('--line', '#1c2128');
     const up = cssVar('--up', UP);
     const down = cssVar('--down', DOWN);
+    this.up = up;
+    this.down = down;
     const stroke = '#f3f4f6';
     const segment = '#5b8def';
     const font = cssVar('--sans', 'sans-serif');
@@ -155,6 +163,7 @@ export class DeskChart {
       localization: { priceFormatter: formatAxisNumber },
     });
 
+    new ResizeObserver(() => this.placePaneLabels()).observe(container);
     this.candles = this.chart.addSeries(CandlestickSeries, {
       upColor: up,
       downColor: down,
@@ -254,7 +263,9 @@ export class DeskChart {
       this.openSegments.setData(linePoints(input.segments.filter((item) => !item.finished)));
     }
     this.syncMa(input.ma ?? []);
+    this.maLegend = (input.ma ?? []).map((line) => ({ period: line.period, color: line.color }));
     this.syncPanes(input.volume ?? [], input.macd ?? []);
+    requestAnimationFrame(() => this.placePaneLabels());
     if (input.fit && input.bars.length > 0) {
       const range = recentVisibleLogicalRange(input.bars.length);
       if (range) {
@@ -303,6 +314,45 @@ export class DeskChart {
     this.chart.timeScale().fitContent();
   }
 
+  /** Re-read the up and down colors from CSS, after the color convention is switched. */
+  setPalette(): void {
+    this.up = cssVar('--up', UP);
+    this.down = cssVar('--down', DOWN);
+    this.candles.applyOptions({
+      upColor: this.up, downColor: this.down, borderUpColor: this.up, borderDownColor: this.down, wickUpColor: this.up, wickDownColor: this.down,
+    });
+  }
+
+  /** Name each pane in its top-left corner, so the price axis only carries prices. */
+  private placePaneLabels(): void {
+    const panes = this.chart.panes();
+    const names: Array<Array<{ text: string; color: string }>> = [this.maLegend.map((line) => ({ text: `MA${line.period}`, color: line.color }))];
+    if (this.volume) names.push([{ text: 'VOL', color: '#9aa7b8' }]);
+    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9aa7b8' }, { text: 'DIF', color: MACD }, { text: 'DEA', color: SIGNAL }]);
+    const origin = this.container.getBoundingClientRect();
+    names.forEach((parts, index) => {
+      let label = this.paneLabels[index];
+      if (!label) {
+        label = document.createElement('div');
+        label.className = 'pane-label';
+        label.setAttribute('aria-hidden', 'true');
+        this.container.append(label);
+        this.paneLabels[index] = label;
+      }
+      const pane = panes[index]?.getHTMLElement();
+      label.hidden = !pane || parts.length === 0;
+      if (!pane) return;
+      label.style.top = `${Math.round(pane.getBoundingClientRect().top - origin.top) + 4}px`;
+      label.replaceChildren(...parts.map((part) => {
+        const span = document.createElement('span');
+        span.textContent = part.text;
+        span.style.color = part.color;
+        return span;
+      }));
+    });
+    for (let index = names.length; index < this.paneLabels.length; index += 1) this.paneLabels[index].hidden = true;
+  }
+
   private syncMa(lines: MaLineInput[]): void {
     const keep = new Set(lines.map((line) => line.period));
     for (const [period, series] of this.maSeries) {
@@ -319,7 +369,6 @@ export class DeskChart {
           priceLineVisible: false,
           lastValueVisible: false,
           crosshairMarkerVisible: false,
-          title: `MA${line.period}`,
         });
         this.maSeries.set(line.period, series);
       } else {
@@ -339,7 +388,7 @@ export class DeskChart {
         volume.map((point) => ({
           time: stamp(point.time),
           value: point.value,
-          color: point.up ? 'rgba(38, 198, 176, 0.72)' : 'rgba(239, 83, 80, 0.72)',
+          color: `${point.up ? this.up : this.down}b8`,
         })),
       );
     }
@@ -348,7 +397,7 @@ export class DeskChart {
         macd.map((point) => ({
           time: stamp(point.time),
           value: point.histogram,
-          color: point.histogram >= 0 ? 'rgba(38, 198, 176, 0.7)' : 'rgba(239, 83, 80, 0.7)',
+          color: `${point.histogram >= 0 ? this.up : this.down}b3`,
         })),
       );
       this.macdLine.setData(macd.map((point) => ({ time: stamp(point.time), value: point.macd })));
@@ -365,7 +414,6 @@ export class DeskChart {
           priceFormat: { type: 'volume' },
           priceLineVisible: false,
           lastValueVisible: false,
-          title: 'VOL',
         },
         1,
       );
@@ -378,17 +426,17 @@ export class DeskChart {
       const paneIndex = this.chart.panes().length > 1 && this.volume ? 2 : 1;
       this.macdHist = this.chart.addSeries(
         HistogramSeries,
-        { priceLineVisible: false, lastValueVisible: false, title: 'MACD(12,26,9)' },
+        { priceLineVisible: false, lastValueVisible: false },
         paneIndex,
       );
       this.macdLine = this.chart.addSeries(
         LineSeries,
-        { color: MACD, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'DIF' },
+        { color: MACD, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false },
         paneIndex,
       );
       this.macdSignal = this.chart.addSeries(
         LineSeries,
-        { color: SIGNAL, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'DEA' },
+        { color: SIGNAL, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false },
         paneIndex,
       );
     }

@@ -33,7 +33,7 @@ import { loadQuoteCached, type QuoteStore } from '../data/quote-cache.ts';
 import { markStats, STAT_HORIZONS, walkForwardMarks, type KindStat } from '../engine/stats.ts';
 import { scanCopy, scanLine, scanSymbols, type ScanRow } from './scan.ts';
 import { statsCopy } from './stats-copy.ts';
-import { trendCopy, trendLine, upgradeLine } from './trend-copy.ts';
+import { trendCopy, trendKindName, trendLine, trendStateName, upgradeLine } from './trend-copy.ts';
 import type { DrawnFrame } from '../chart/hub-primitive.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
@@ -312,6 +312,76 @@ export function startDesk(): void {
         paint(false);
       })
       .catch(() => undefined);
+  }
+
+  let dockTab: 'structure' | 'quote' = 'structure';
+  const PALETTE_KEY = 'zhongshu.palette';
+  let paletteChoice: 'cn' | 'intl' | null = null;
+  try {
+    const stored = localStorage.getItem(PALETTE_KEY);
+    if (stored === 'cn' || stored === 'intl') paletteChoice = stored;
+  } catch { /* storage is optional */ }
+  let paletteApplied = '';
+
+  /** Red-up is the mainland convention, so A-share symbols start with it unless the reader chose otherwise. */
+  function applyPalette(): void {
+    const palette = paletteChoice ?? (market === 'ashare' ? 'cn' : 'intl');
+    const chip = must<HTMLButtonElement>('palette-toggle');
+    chip.textContent = lang === 'zh' ? '红涨绿跌' : 'Red up, green down';
+    must<HTMLElement>('palette-label').textContent = lang === 'zh' ? '配色' : 'Colors';
+    must<HTMLElement>('range-label').textContent = lang === 'zh' ? '视图' : 'View';
+    must<HTMLElement>('tool-menu-label').textContent = lang === 'zh' ? '工具' : 'Tools';
+    chip.setAttribute('aria-pressed', palette === 'cn' ? 'true' : 'false');
+    if (palette === paletteApplied) return;
+    paletteApplied = palette;
+    document.documentElement.dataset.palette = palette;
+    chart.setPalette();
+  }
+
+
+  function renderDockTabs(): void {
+    const structure = must<HTMLButtonElement>('dock-tab-structure');
+    const quote = must<HTMLButtonElement>('dock-tab-quote');
+    structure.textContent = lang === 'zh' ? '结构' : 'Structure';
+    quote.textContent = lang === 'zh' ? '行情与指标' : 'Quote & indicators';
+    structure.setAttribute('aria-pressed', dockTab === 'structure' ? 'true' : 'false');
+    quote.setAttribute('aria-pressed', dockTab === 'quote' ? 'true' : 'false');
+    must<HTMLElement>('dock-structure').hidden = dockTab !== 'structure';
+    must<HTMLElement>('dock-quote').hidden = dockTab !== 'quote';
+  }
+
+  /** The three things to know at a glance: trend type, close against the latest hub, latest mark. */
+  function renderStatusStrip(): void {
+    const strip = must<HTMLElement>('status-strip');
+    strip.replaceChildren();
+    if (shownBars.length === 0) return;
+    const zh = lang === 'zh';
+    const add = (label: string, value: string, tone: 'up' | 'down' | 'flat' | 'none'): void => {
+      const item = element('li', `status-pill is-${tone}`);
+      item.append(element('span', 'status-label', label), element('strong', undefined, value));
+      strip.append(item);
+    };
+    const trend = activeTrends().at(-1);
+    add(zh ? '走势' : 'Trend', trend ? `${trendKindName(trend.kind, lang)} · ${trendStateName(trend.state, lang)}` : (zh ? '未成形' : 'not formed'),
+      trend ? (trend.kind === 'up' ? 'up' : trend.kind === 'down' ? 'down' : 'flat') : 'none');
+    const hub = activeHubs().at(-1);
+    const close = shownBars[shownBars.length - 1].close;
+    if (hub) {
+      const where = close > hub.zg ? 'above' : close < hub.zd ? 'below' : 'inside';
+      const words = zh ? { above: '中枢上方', inside: '中枢内', below: '中枢下方' } : { above: 'above hub', inside: 'inside hub', below: 'below hub' };
+      add(zh ? '位置' : 'Position', `${words[where]} ${formatPrice(hub.zd)}–${formatPrice(hub.zg)}`, where === 'above' ? 'up' : where === 'below' ? 'down' : 'flat');
+    } else {
+      add(zh ? '位置' : 'Position', zh ? '暂无中枢' : 'no hub yet', 'none');
+    }
+    const mark = activeMarks().at(-1);
+    if (mark) {
+      const ago = shownBars.filter((bar) => bar.time > mark.time).length;
+      const pending = mark.pending ? (zh ? '待确认' : ' pending') : '';
+      add(zh ? '最近买卖点' : 'Latest mark', zh ? `${markNames(lang)[mark.kind]}${pending} · ${ago} 根前` : `${markNames(lang)[mark.kind]}${pending} · ${ago} bars ago`,
+        mark.kind.startsWith('buy') ? 'up' : 'down');
+    } else {
+      add(zh ? '最近买卖点' : 'Latest mark', zh ? '无' : 'none', 'none');
+    }
   }
 
   function renderStats(): void {
@@ -616,11 +686,13 @@ export function startDesk(): void {
       { swatch: 'swatch', color: '#5b8def', text: ui.legendSeg },
       { swatch: 'swatch is-dashed', color: '#5b8def', text: ui.legendSegOpen },
       { swatch: 'swatch is-hub', text: ui.legendZs },
+      ...(chartFrames().some((frame) => frame.tone === 'upgrade') ? [{ swatch: 'swatch is-frame is-upgrade', text: lang === 'zh' ? '扩展中枢' : 'Expanded hub' }] : []),
+      ...(chartFrames().some((frame) => frame.tone === 'higher') ? [{ swatch: 'swatch is-frame is-higher', text: lang === 'zh' ? '大级别中枢' : 'Higher-level hub' }] : []),
       { swatch: 'swatch is-mark', text: ui.buy, mark: ui.buy },
       { swatch: 'swatch is-mark', text: ui.sell, mark: ui.sell },
     ];
     if (showMa) items.push({ swatch: 'swatch', color: '#e6d7a8', text: ui.legendMa });
-    if (volumePoints(shownBars).length > 0) items.push({ swatch: 'swatch', color: '#26c6b0', text: ui.legendVol });
+    if (volumePoints(shownBars).length > 0) items.push({ swatch: 'swatch', color: '#9aa7b8', text: ui.legendVol });
     if (computeMacd(shownBars).length > 0) {
       items.push({ swatch: 'swatch', color: '#d6c07a', text: compact ? ui.legendMacdShort : ui.legendMacd });
     }
@@ -683,8 +755,20 @@ export function startDesk(): void {
       const scanned = scanRows.get(item.symbol);
       if (scanned) {
         const sc = scanCopy(lang);
-        const words = scanned.status === 'ready' ? scanLine(scanned.result, lang) : scanned.status === 'failed' ? sc.failed : sc.loading;
-        button.append(element('span', 'watch-scan', words));
+        if (scanned.status === 'ready') {
+          const line = element('span', 'watch-scan');
+          const found = scanned.result.mark;
+          line.append(scanLine({ ...scanned.result, mark: null }, lang));
+          if (found) {
+            const badge = element('span', `mark-badge ${found.kind.startsWith('buy') ? 'is-buy' : 'is-sell'}${found.pending ? ' is-pending' : ''}`,
+              `${markNames(lang)[found.kind]}${found.pending ? '?' : ''}`);
+            badge.title = scanLine(scanned.result, lang);
+            line.append(badge, element('span', 'watch-ago', lang === 'zh' ? `${found.barsAgo} 根前` : `${found.barsAgo} bars`));
+          }
+          button.append(line);
+        } else {
+          button.append(element('span', 'watch-scan', scanned.status === 'failed' ? sc.failed : sc.loading));
+        }
       }
       button.addEventListener('click', () => {
         customSymbol.value = item.symbol;
@@ -849,6 +933,9 @@ export function startDesk(): void {
     renderComparison();
     renderTrends();
     renderStats();
+    applyPalette();
+    renderDockTabs();
+    renderStatusStrip();
     renderList(hubs, marks);
     if (stage) stage.setAttribute('aria-busy', 'false');
     if (announceSelection) announce();
@@ -974,7 +1061,6 @@ export function startDesk(): void {
     must<HTMLElement>('research-title').textContent = c.title;
     must<HTMLElement>('levels-title').textContent = c.levels;
     must<HTMLElement>('settings-label').textContent = c.tools;
-    must<HTMLElement>('structure-detail-title').textContent = c.structure;
     must<HTMLElement>('fit-recent').textContent = c.recent;
     const commentary = must<HTMLElement>('research-reading');
     commentary.replaceChildren(element('h3', 'assessment-headline', trendTitle(r.trend, lang)),
@@ -1487,6 +1573,21 @@ export function startDesk(): void {
     download(exportFileName(exportName(), shownTimeframe(), 'json'), exportJson(analysis, meta), 'application/json');
   });
 
+  must<HTMLElement>('palette-toggle').addEventListener('click', () => {
+    paletteChoice = paletteApplied === 'cn' ? 'intl' : 'cn';
+    try {
+      localStorage.setItem(PALETTE_KEY, paletteChoice);
+    } catch { /* storage is optional */ }
+    paint(false);
+  });
+  must<HTMLElement>('dock-tab-structure').addEventListener('click', () => {
+    dockTab = 'structure';
+    renderDockTabs();
+  });
+  must<HTMLElement>('dock-tab-quote').addEventListener('click', () => {
+    dockTab = 'quote';
+    renderDockTabs();
+  });
   must<HTMLElement>('stats-run').addEventListener('click', () => {
     stats = markStats(walkForwardMarks(shownBars, level, engineOptions), shownBars);
     renderStats();

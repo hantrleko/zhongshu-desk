@@ -117,7 +117,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const top = Math.round(box.top * scope.verticalPixelRatio);
         const width = Math.max(1, Math.round(box.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(box.height * scope.verticalPixelRatio));
-        ctx.fillStyle = box.selected ? 'rgba(214, 218, 224, 0.22)' : box.latest ? 'rgba(176, 182, 190, 0.16)' : 'rgba(120, 130, 150, 0.10)';
+        ctx.fillStyle = box.selected ? 'rgba(201, 183, 129, 0.26)' : box.latest ? 'rgba(201, 183, 129, 0.18)' : 'rgba(150, 165, 190, 0.13)';
         ctx.fillRect(left, top, width, height);
       }
     });
@@ -135,7 +135,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const top = Math.round(box.top * vx);
         const width = Math.max(1, Math.round(box.width * hx));
         const height = Math.max(1, Math.round(box.height * vx));
-        ctx.strokeStyle = box.selected ? '#e6e8ec' : box.latest ? '#c5cad3' : '#9aa3ad';
+        ctx.strokeStyle = box.selected ? '#ecdca8' : box.latest ? '#d9c88f' : '#a3adba';
         ctx.lineWidth = (box.selected || box.latest ? 2 : 1) * Math.max(1, vx);
         ctx.setLineDash([5 * hx, 4 * hx]);
         ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
@@ -151,12 +151,14 @@ class HubRenderer implements IPrimitivePaneRenderer {
           ctx.fillStyle = '#e8eaed';
           ctx.fillText(tag, left + padX * 1.4, top + padY + vx);
         }
-        if (width > 88 * hx && height > 40 * vx && (box.latest || box.selected)) {
+        if (width > 88 * hx && (box.latest || box.selected)) {
           const zg = `${this.host.labels.zg} ${box.zg.toFixed(2)}`;
           const zd = `${this.host.labels.zd} ${box.zd.toFixed(2)}`;
-          ctx.fillStyle = '#d7dbe3';
-          ctx.fillText(zg, left + width - ctx.measureText(zg).width - 6 * hx, top + 4 * vx);
-          ctx.fillText(zd, left + width - ctx.measureText(zd).width - 6 * hx, top + height - 16 * vx);
+          // A thin band has no room inside, so its two edges are named just outside it.
+          const inside = height > 40 * vx;
+          ctx.fillStyle = '#ecdca8';
+          ctx.fillText(zg, left + width - ctx.measureText(zg).width - 6 * hx, inside ? top + 4 * vx : top - 16 * vx);
+          ctx.fillText(zd, left + width - ctx.measureText(zd).width - 6 * hx, inside ? top + height - 16 * vx : top + height + 3 * vx);
         }
       }
       ctx.font = `${Math.round(12 * vx)}px ${this.host.fontFamily}`;

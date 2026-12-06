@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.12.0
+
+- 右栏改为“结构 / 行情与指标”两个页签，默认显示结构。
+- 图表上方新增状态条：走势类型、相对最近中枢的位置、最近买卖点。
+- 层级切换移到工具栏；自动刷新、复制链接和导出收进“工具”菜单；图表设置按视图、图层、配色、口径分组。
+- 中枢色带加深并标出上下沿；扩展中枢和大级别中枢加入图例；指标名称移到各副图左上角。
+- 新增红涨绿跌配色，A 股默认启用，可在图表设置里切换。
+- 自选栏加宽，扫描结果里的买卖点显示为标签；最小字号提到 12px。
+
+- The side panel has Structure and Quote tabs, structure first.
+- A status strip above the chart shows trend type, position against the latest hub and the latest mark.
+- Level switch sits in the toolbar; refresh, share and export moved into a Tools menu; chart settings are grouped.
+- Stronger hub bands with edge prices, legend entries for expanded and higher-level hubs, pane names in each pane corner.
+- Red-up colors, on by default for A-shares, switchable in chart settings.
+- Wider watchlist with mark badges; smallest text is 12px.
+
 ## 1.11.0
 
 - 新增自选结构扫描：列出每个自选的走势类型、相对最近中枢的位置和最近买卖点。

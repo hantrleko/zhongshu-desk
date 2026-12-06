@@ -45,15 +45,23 @@
           </div>
 
         </div>
+        <div class="chip-row" role="group" aria-labelledby="level-label">
+          <span id="level-label" class="chip-label visually-hidden" data-i18n="level">层级</span>
+          <div class="segmented">
+            <button type="button" class="chip" id="level-bi" aria-pressed="true" title="用“笔”来找震荡区间。">按笔看</button>
+            <button type="button" class="chip" id="level-seg" aria-pressed="false" title="用“线段”来找震荡区间。">按线段看</button>
+          </div>
+        </div>
         <details class="chart-settings" id="chart-settings">
           <summary id="settings-label">图表设置</summary>
           <div class="settings-body">
           <div class="range-tools">
+            <span id="range-label" class="chip-label">视图</span>
             <button type="button" class="chip" id="fit-recent">近 90 根</button>
             <button type="button" class="chip" id="fit-all">全部历史</button>
           </div>
         <div class="chip-row" role="group" aria-labelledby="layer-label">
-          <span id="layer-label" class="chip-label visually-hidden" data-i18n="layerGroup">图层</span>
+          <span id="layer-label" class="chip-label" data-i18n="layerGroup">图层</span>
           <button type="button" class="chip" id="layer-all">全显</button>
           <button type="button" class="chip" id="layer-none">全隐</button>
           <button type="button" class="chip" id="layer-bi" aria-pressed="true" title="笔：相邻高低点连成的一小段走势。">笔</button>
@@ -63,12 +71,9 @@
           <button type="button" class="chip" id="layer-ma" aria-pressed="false">MA</button>
           <button type="button" class="chip" id="layer-higher" aria-pressed="true">大级别</button>
         </div>
-        <div class="chip-row" role="group" aria-labelledby="level-label">
-          <span id="level-label" class="chip-label visually-hidden" data-i18n="level">层级</span>
-          <div class="segmented">
-            <button type="button" class="chip" id="level-bi" aria-pressed="true" title="用“笔”来找震荡区间。">按笔看</button>
-            <button type="button" class="chip" id="level-seg" aria-pressed="false" title="用“线段”来找震荡区间。">按线段看</button>
-          </div>
+        <div class="chip-row" role="group" aria-labelledby="palette-label">
+          <span id="palette-label" class="chip-label">配色</span>
+          <button type="button" class="chip" id="palette-toggle" aria-pressed="true">红涨绿跌</button>
         </div>
 
         <div class="chip-row" role="group" aria-labelledby="rules-label">
@@ -85,6 +90,15 @@
           </div>
         </details>
         <span id="toolbar-context" class="toolbar-context"></span>
+        <details class="chart-settings tool-menu" id="tool-menu">
+          <summary id="tool-menu-label">工具</summary>
+          <div class="settings-body">
+            <button type="button" class="chip" id="auto-refresh" aria-pressed="false">自动刷新</button>
+            <button type="button" class="chip" id="share-link">复制链接</button>
+            <button type="button" class="chip" id="export-csv">导出 CSV</button>
+            <button type="button" class="chip" id="export-json">导出 JSON</button>
+          </div>
+        </details>
       </div>
     </header>
     <div class="desk" id="desk">
@@ -106,6 +120,7 @@
             <p id="freshness-line"></p>
             <p id="level-note"></p>
           </div>
+          <ul id="status-strip" class="status-strip" aria-live="polite"></ul>
           <ul id="chart-legend" class="legend"></ul>
         </div>
         <div class="chart-stage">
@@ -122,12 +137,6 @@
             <span id="replay-position"></span>
             <span id="replay-delta" role="status"></span>
           </span>
-          <span class="desk-tools-right">
-            <button type="button" class="chip" id="auto-refresh" aria-pressed="false">自动刷新</button>
-            <button type="button" class="chip" id="share-link">复制链接</button>
-            <button type="button" class="chip" id="export-csv">导出 CSV</button>
-            <button type="button" class="chip" id="export-json">导出 JSON</button>
-          </span>
         </div>
         <p id="structure-count"></p>
         <section class="comparison-panel" aria-labelledby="comparison-title">
@@ -137,6 +146,11 @@
         </section>
       </section>
       <aside class="dock" id="dock">
+        <div class="dock-tabs" role="group" aria-label="Panels">
+          <button type="button" id="dock-tab-structure" aria-pressed="true">结构</button>
+          <button type="button" id="dock-tab-quote" aria-pressed="false">行情</button>
+        </div>
+        <div id="dock-quote" hidden>
         <h2 id="quote-title" data-i18n="quoteBoard">行情</h2>
         <div id="quote-board" class="quote-board"></div>
         <div id="mobile-comparison" class="mobile-comparison"></div>
@@ -151,8 +165,8 @@
           <p id="research-limits" class="meta"></p>
         </section>
         <p id="select-status" class="visually-hidden" aria-live="polite"></p>
-        <details class="structure-detail">
-          <summary id="structure-detail-title"></summary>
+        </div>
+        <div id="dock-structure" class="structure-detail">
         <h2 id="hubs-title" data-i18n="summary">结构研判</h2>
         <div id="callout"></div>
         <h3 id="trend-list-title">走势类型</h3>
@@ -165,7 +179,7 @@
         <div id="stats-body"></div>
         <h3 id="hub-list-title" data-i18n="hubListTitle">震荡区间</h3>
         <div id="hub-list"></div>
-        </details>
+        </div>
       </aside>
     </div>
     <div class="mobile-tabs" role="group" aria-label="Panels">
