@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0
+
+- 新增 MACD 面积背驰：离开段创新高或新低但柱面积小于进入段时，标一买 / 一卖，并区分趋势背驰和盘整背驰。
+- 新增二买 / 二卖：一类买卖点之后不破该点的回试。
+- 结构清单里每个中枢列出它的全部买卖点，一类买卖点附带两段面积。
+
+- Added MACD area divergence: a leaving swing with a new extreme and a smaller histogram area than the entering swing gets a first-class label, tagged trend or range divergence.
+- Added second-class labels: the retest that holds the first-class extreme.
+- The structure list shows every mark of a hub; first-class marks include both areas.
+
 ## 1.6.0
 
 - 新增「结构口径」开关：老笔 / 新笔、笔端点严格极值、线段须三笔重叠。默认保持原行为，选择保存在浏览器本地。

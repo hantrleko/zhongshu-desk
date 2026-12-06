@@ -1,11 +1,12 @@
 import { buildBi } from './bi.ts';
+import { findFirstSecond } from './divergence.ts';
 import { findFractals } from './fractal.ts';
 import { findHubs } from './hub.ts';
 import { mergeInclusion } from './inclusion.ts';
 import { findThirdClass } from './marks.ts';
 import { resolveEngineOptions, type EngineOptions } from './options.ts';
 import { buildSegments } from './segment.ts';
-import type { Analysis, Bar } from './types.ts';
+import type { Analysis, Bar, Mark } from './types.ts';
 
 export class SeriesError extends Error {
   constructor(message: string) {
@@ -34,6 +35,10 @@ export function assertSeries(bars: readonly Bar[]): void {
   }
 }
 
+function byTime(marks: Mark[]): Mark[] {
+  return marks.sort((a, b) => a.time - b.time);
+}
+
 /** Run the whole desk engine. An empty series is valid and simply has no hub. */
 export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>): Analysis {
   assertSeries(bars);
@@ -51,7 +56,10 @@ export function analyze(bars: readonly Bar[], partial?: Partial<EngineOptions>):
     segments,
     biHubs,
     segmentHubs,
-    biMarks: findThirdClass(bi, biHubs, 'bi'),
-    segmentMarks: findThirdClass(segments, segmentHubs, 'segment'),
+    biMarks: byTime([...findFirstSecond(bi, biHubs, 'bi', bars), ...findThirdClass(bi, biHubs, 'bi')]),
+    segmentMarks: byTime([
+      ...findFirstSecond(segments, segmentHubs, 'segment', bars),
+      ...findThirdClass(segments, segmentHubs, 'segment'),
+    ]),
   };
 }

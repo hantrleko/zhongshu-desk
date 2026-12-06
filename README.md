@@ -12,7 +12,7 @@ This is for study and play. A stock is a game of who has the money and who has t
 
 中枢台是一个静态网页。打开就能看到 K 线、笔、线段和中枢。中枢画成色带，是画面上要看的东西。它不选股，不模拟下单，没有账户，也没有信息流。
 
-图上的三买、三卖是结构标注，不是交易信号。本站不是投资建议。
+图上的一、二、三类买卖点是结构标注，不是交易信号。本站不是投资建议。
 
 ### 本地运行
 
@@ -83,7 +83,9 @@ VITE_BASE=/your-repo/ npm run build
 3. **笔**。顶和底的中心至少隔 4 根合并 K 线。起点必须是这段区间的极值，允许并列，并列时取后一个分型。终点默认用放宽口径：正常配对时也要是整段区间的极值；配不上时，只要求它是起点之后第 4 根合并 K 线起的极值，所以一笔的开头可以夹着一个不够成笔的更极端价位。打开「笔端点严格极值」后终点必须是整段极值。同向出现同等或更极端的分型，笔延伸到后一个。反向分型比当前笔的起点更极端时，先尝试取消当前笔、把上一笔延伸到新极值；延伸不成就保留原笔照常配对。某个端点被后续 K 线永久越过、再也无法配笔时会被丢弃，所以任意行情都能把笔算到序列末尾，不会出现后半段无结构。
 4. **线段**。特征序列分型。向上线段看向下笔组成的顶分型，向下线段看底分型。第一、二元素有缺口时，这个分型不直接结束线段，要等反向特征序列也出现分型才确认结束。没有分型就留下未完成线段。不足三笔没有线段。第一段的方向取第一笔的方向。默认不检查前三笔是否有共同重叠；打开「线段须三笔重叠」后，开头的线段要滑到前三笔有重叠的位置才开始，没有重叠的未完成线段不画。
 5. **中枢**。连续三笔或三段的重叠。ZG 是三高里的最低，ZD 是三低里的最高，必须 ZG > ZD。之后只延伸，不改 ZG、ZD。GG、DD 是全体成员的最高和最低。起点在区间内、终点越出的那一笔仍算延伸成员，GG/DD 会被它拉大；第一笔完全落在区间外才结束中枢，并成为下一中枢的候选。同一级别不共用成员。
-6. **三买 / 三卖**。离开之后，第一段仍然整个停在区间外的反向笔。没有 MACD，所以没有一买、二买。标注落在末笔或未完成线段上时标为待确认，图上用虚线空心框表示。
+6. **三买 / 三卖**。离开之后，第一段仍然整个停在区间外的反向笔。标注落在末笔或未完成线段上时标为待确认，图上用虚线空心框表示。
+7. **背驰与一买 / 一卖**。中枢被离开后，拿离开段和同方向的进入段比 MACD(12,26,9) 柱面积：向下段只累加负柱，向上段只累加正柱。进入段取中枢第一个成员（方向相同时），否则取它前面那一段。离开段必须创出进入段以来的新低（新高），而且面积更小，才在离开段的端点标一买（一卖）。前一个中枢同向离开且与本中枢不重叠，记为趋势背驰，否则记为盘整背驰。MACD 还没算出来的开头部分不比较。
+8. **二买 / 二卖**。一买之后先反弹一段，再回落一段；回落不破一买的低点，就在回落的低点标二买。二卖对称。二买和三买落在同一点时，图上合成一个标签。
 
 **可调口径**。图表设置里的「结构口径」有三个开关，默认都保持原行为，选择存在浏览器本地：老笔 / 新笔（新笔的顶底中心至少隔 3 根合并 K 线，且两个中心之间至少有 3 根原始 K 线）、笔端点严格极值、线段须三笔重叠。
 
@@ -107,7 +109,7 @@ K 线使用 [TradingView Lightweight Charts™](https://www.tradingview.com/) 5.
 
 Zhongshu Desk is a static page for reading candles, strokes, segments, and hubs. The hub is drawn as a band. That is the thing on the screen. There is no screener, no paper trading, no account, and no feed.
 
-Third-class buy and sell marks are structural notes, not trade signals. This is not investment advice.
+First, second and third class buy and sell marks are structural notes, not trade signals. This is not investment advice.
 
 ### Run locally
 
@@ -178,7 +180,9 @@ The engine is `src/engine/`. The in-app methods note states the same rules.
 3. **Strokes.** Top and bottom centers are at least four merged bars apart. The start must be an extreme of its span; ties are allowed and resolve to the later fractal. The end uses a relaxed rule by default: a normal pairing also needs the end to be the span extreme, but when that fails the end only has to lead the span from the fourth merged bar after the start, so a stroke may open with a more extreme price that was too short to be a stroke. With “Strict stroke ends” on, the end must be the extreme of the whole span. A same-kind fractal that is equally or more extreme extends the stroke to the later one. A counter fractal more extreme than the stroke start first tries to cancel the current stroke and extend the previous one to the new extreme; if that fails, the original pairing stands. An endpoint permanently exceeded by later bars and unable to pair is dropped, so strokes always reach the end of the series on any input.
 4. **Segments.** Feature-sequence fractals. An up segment ends on an ungapped top fractal of its down strokes. A down segment ends on a bottom fractal. A gap between the first and second element does not end the segment by itself; the end is confirmed once the reverse feature sequence also prints a fractal. If no fractal appears, the tail stays unfinished. Fewer than three strokes produce no segment. The first segment takes the direction of the first stroke. By default the first three strokes are not checked for a shared overlap; with “Segment needs overlap” on, the opening segment slides forward until its first three strokes overlap and an unfinished tail without overlap is not drawn.
 5. **Hubs.** The overlap of three consecutive strokes, or three consecutive segments. ZG is the lowest of the three highs. ZD is the highest of the three lows. ZG must be strictly above ZD. Later intersecting swings extend the hub and do not move ZG or ZD. GG and DD are the extreme of every member. A stroke that starts inside the band and ends outside still counts as an extending member and widens GG/DD; the first swing lying entirely outside ends the hub and may start the next one. Same-level hubs do not share members.
-6. **Third-class labels.** After a leave, the first counter swing that stays entirely outside the band. There is no MACD, so there is no first-class or second-class label. A label that lands on the final unconfirmed stroke or unfinished segment is marked pending and drawn as a dashed hollow box.
+6. **Third-class labels.** After a leave, the first counter swing that stays entirely outside the band. A label that lands on the final unconfirmed stroke or unfinished segment is marked pending and drawn as a dashed hollow box.
+7. **Divergence and first-class labels.** Once a hub is left, the leaving swing is compared with the entering swing of the same direction by MACD(12,26,9) histogram area: a down swing sums only negative bars, an up swing only positive bars. The entering swing is the first hub member when it points that way, otherwise the swing before it. The leaving swing must print a new low (high) since the entering swing with a smaller area; its end is the first-class buy (sell). It is a trend divergence when the previous hub was left the same way and does not overlap this one, otherwise a range divergence. Swings that start before the MACD exists are not compared.
+8. **Second-class labels.** After a first-class buy, a rebound and then a pullback that holds above the first-class low is the second-class buy, at the pullback low. Sells mirror this. A second and third class label on the same point share one chart label.
 
 **Adjustable rules.** “Structure rules” in chart settings has three switches. Defaults keep the previous behaviour and the choice is stored in the browser: old / new stroke (new: centers at least 3 merged bars apart with 3 raw bars between them), strict stroke ends, and segment needs overlap.
 

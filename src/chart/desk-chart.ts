@@ -44,6 +44,23 @@ export interface ChartOverlayInput {
   swings?: DrawnMark[];
 }
 
+/** Marks that land on the same point share one label, e.g. a second and third class buy. */
+function drawnMarks(marks: readonly Mark[], labels: ChartLabels): DrawnMark[] {
+  const drawn: DrawnMark[] = [];
+  for (const mark of marks) {
+    const label = markChartLabel(mark.kind, labels.markNames);
+    const anchor = markAnchor(mark.kind);
+    const same = drawn.find((item) => item.time === mark.time && item.price === mark.price && item.anchor === anchor);
+    if (same) {
+      same.label = `${same.label}/${label}`;
+      same.pending = same.pending || mark.pending;
+      continue;
+    }
+    drawn.push({ time: mark.time, price: mark.price, label, anchor, pending: mark.pending });
+  }
+  return drawn;
+}
+
 function cssVar(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value || fallback;
@@ -262,13 +279,7 @@ export class DeskChart {
         latest: hub.id === latestId,
         selected: hub.id === input.selectedId,
       })),
-      input.marks.map((mark) => ({
-        time: mark.time,
-        price: mark.price,
-        label: markChartLabel(mark.kind, input.labels),
-        anchor: markAnchor(mark.kind),
-        pending: mark.pending,
-      })),
+      drawnMarks(input.marks, input.labels),
       input.labels,
       input.fontFamily,
       swings,

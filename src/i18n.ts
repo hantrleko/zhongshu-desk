@@ -291,8 +291,8 @@ const zh: Copy = {
   selected: '已选',
   latestTag: '最近',
   selectedTag: '已选',
-  buy: '三买',
-  sell: '三卖',
+  buy: '买点',
+  sell: '卖点',
   zg: '上沿',
   zd: '下沿',
   gg: '区间最高',
@@ -375,8 +375,8 @@ const zh: Copy = {
     ] },
     { heading: '缠论结构', paragraphs: [
       '计算顺序为包含处理、分型、笔、特征序列线段及中枢。同层级连续三笔或三段存在严格非零价格重叠时形成中枢；上下沿由核心三笔或三段固定，后续重叠只延伸中枢。起点在区间内、终点越出的笔仍算延伸成员，GG/DD 会被它拉大；第一笔完全落在区间外才结束中枢。',
-      '笔的端点只要求是所跨区间的极值，并列时取后一个分型；反向分型比当前笔起点更极端时会回溯改写前一笔，端点被后续 K 线永久越过时丢弃，因此任意行情都能算到序列末尾。末笔始终按待确认处理，其端点可能随数据变化。线段确认取决于特征序列；未确认结构以虚线显示。落在末笔或未完成线段上的三买、三卖同样标为待确认，图上用虚线空心框表示。中枢的结构性离开与末根收盘位于中枢之外，是不同判断。',
-      '三买、三卖仅是离开中枢后的结构标记，不是下单信号。本站不计算背驰，不提供一买、二买、胜率或收益预测。本实现规则固定可复核，但不代表所有缠论流派。',
+      '笔的端点只要求是所跨区间的极值，并列时取后一个分型；反向分型比当前笔起点更极端时会回溯改写前一笔，端点被后续 K 线永久越过时丢弃，因此任意行情都能算到序列末尾。末笔始终按待确认处理，其端点可能随数据变化。线段确认取决于特征序列；未确认结构以虚线显示。落在末笔或未完成线段上的买卖点同样标为待确认，图上用虚线空心框表示。中枢的结构性离开与末根收盘位于中枢之外，是不同判断。',
+      '一买、一卖来自背驰：离开中枢的那一段创出新高或新低，但 MACD 柱面积小于进入段。前一个中枢同向离开且与本中枢不重叠时记为趋势背驰，否则记为盘整背驰。二买、二卖是其后不破一类买卖点的回试。三买、三卖是离开中枢后不回到中枢的回试。买卖点都是结构标记，不是下单信号；本站不提供胜率或收益预测。本实现规则固定可复核，但不代表所有缠论流派。',
     ] },
     { heading: '图表与署名', paragraphs: [
       '图表使用 TradingView Lightweight Charts™（Apache-2.0），非 TradingView Charting Library。本站与 TradingView 无隶属关系。数据和结构仅供技术研究，不构成投资建议。',
@@ -465,8 +465,8 @@ const en: Copy = {
   selected: 'Selected',
   latestTag: 'Latest',
   selectedTag: 'Selected',
-  buy: '3rd buy',
-  sell: '3rd sell',
+  buy: 'Buy',
+  sell: 'Sell',
   zg: 'Upper edge',
   zd: 'Lower edge',
   gg: 'Range high',
@@ -549,8 +549,8 @@ const en: Copy = {
     ] },
     { heading: 'Chan structure', paragraphs: [
       'Processing follows inclusion, fractals, strokes, feature-sequence segments and hubs. A hub requires a strict nonzero overlap across three consecutive swings at the same level. Its boundaries remain fixed; overlapping later swings extend it. A stroke that starts inside the band and ends outside still counts as an extending member and widens GG/DD; the first swing lying entirely outside ends the hub.',
-      'Stroke endpoints only need to be span extremes, and ties resolve to the later fractal. A counter fractal more extreme than the stroke start triggers a tentative rewrite of the previous stroke, and endpoints permanently exceeded by later bars are dropped, so strokes always reach the end of the series. The final stroke is always provisional and may extend. Segment confirmation depends on the feature sequence. Provisional structure is dashed, and third-class marks riding on the unconfirmed tail are drawn as dashed hollow labels. A structural departure from a hub is distinct from the latest close lying outside it.',
-      'Third-class buy/sell labels describe structure, not orders. No divergence, first/second-class buys, win rates or return forecasts are calculated. The implementation is reproducible but does not represent every Chan interpretation.',
+      'Stroke endpoints only need to be span extremes, and ties resolve to the later fractal. A counter fractal more extreme than the stroke start triggers a tentative rewrite of the previous stroke, and endpoints permanently exceeded by later bars are dropped, so strokes always reach the end of the series. The final stroke is always provisional and may extend. Segment confirmation depends on the feature sequence. Provisional structure is dashed, and buy/sell marks riding on the unconfirmed tail are drawn as dashed hollow labels. A structural departure from a hub is distinct from the latest close lying outside it.',
+      'First-class marks come from divergence: the swing leaving a hub prints a new high or low with a smaller MACD histogram area than the entering swing. It is a trend divergence when the previous hub was left the same way and does not overlap this one, otherwise a range divergence. Second-class marks are the retest that holds the first-class extreme. Third-class marks are the retest that stays outside the hub. All marks describe structure, not orders; no win rates or return forecasts are calculated. The implementation is reproducible but does not represent every Chan interpretation.',
     ] },
     { heading: 'Chart attribution', paragraphs: [
       'Charts use TradingView Lightweight Charts™ (Apache-2.0), not the TradingView Charting Library. This site is not affiliated with TradingView. Data and structure are for technical research, not investment advice.',

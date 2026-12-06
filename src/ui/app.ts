@@ -24,6 +24,7 @@ import {
 } from '../data/quote.ts';
 import { analyze } from '../engine/analyze.ts';
 import type { EngineOptions } from '../engine/options.ts';
+import { divergenceLine, markNames } from './mark-copy.ts';
 import { ENGINE_STORAGE_KEY, optionsCopy, parseStoredOptions } from './options-copy.ts';
 import { priceBand } from '../engine/readout.ts';
 import type { Analysis, Bar, Hub, HubLevel, Mark } from '../engine/types.ts';
@@ -266,8 +267,7 @@ export function startDesk(): void {
       selected: ui.selectedTag,
       zg: ui.zg,
       zd: ui.zd,
-      buy: ui.buy,
-      sell: ui.sell,
+      markNames: markNames(lang),
       hub: ui.hubLabel,
       stroke: ui.strokeLabel,
       segment: ui.segmentLabel,
@@ -920,11 +920,12 @@ export function startDesk(): void {
       ].join(lang === 'zh' ? '，' : '. ');
       button.append(element('div', 'status-line', status));
       button.append(element('div', 'meta', ui.members(hub.memberIds.length, hub.level)));
-      const mark = marks.find((item) => item.hubId === hub.id);
-      if (mark) {
-        const markName = mark.kind === 'buy3' ? ui.buy : ui.sell;
+      for (const mark of marks.filter((item) => item.hubId === hub.id)) {
+        const markName = markNames(lang)[mark.kind];
         const pending = mark.pending ? ` · ${ui.unconfirmed}` : '';
         button.append(element('div', 'mark-line', `${markName}\u00a0${formatPrice(mark.price)} · ${formatDayNowrap(mark.time)}${pending}`));
+        const basis = divergenceLine(mark, lang);
+        if (basis) button.append(element('div', 'meta', basis));
       }
       button.addEventListener('click', () => {
         selectedId = selectedId === hub.id ? null : hub.id;

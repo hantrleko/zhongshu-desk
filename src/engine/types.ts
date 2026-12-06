@@ -99,13 +99,24 @@ export interface Hub {
 
 /** A quiet structural label. Not a trade signal. */
 export interface Mark {
-  kind: 'buy3' | 'sell3';
+  kind: 'buy1' | 'sell1' | 'buy2' | 'sell2' | 'buy3' | 'sell3';
   time: number;
   price: number;
   hubId: string;
   level: HubLevel;
   /** True when the swing carrying the label is still the unconfirmed tail. */
   pending: boolean;
+  /** First-class marks only: the MACD area comparison that produced the label. */
+  divergence?: Divergence;
+}
+
+export interface Divergence {
+  /** `trend`: the previous hub was left the same way and does not overlap. Otherwise `range`. */
+  basis: 'trend' | 'range';
+  enterId: string;
+  leaveId: string;
+  enterArea: number;
+  leaveArea: number;
 }
 
 export interface Analysis {

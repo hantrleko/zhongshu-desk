@@ -5,7 +5,7 @@ import type { Swing } from './hub.ts';
  * Third-class structural labels only.
  * After an upward leave, the first downward swing that stays entirely above ZG
  * is marked at its low. The downward case is symmetric.
- * There is no MACD divergence here, so first and second class points are not labeled.
+ * First and second class points come from `divergence.ts`.
  *
  * A label riding on the last swing is provisional: that swing can still extend
  * or be revised, so the mark is flagged `pending` and drawn dashed.
