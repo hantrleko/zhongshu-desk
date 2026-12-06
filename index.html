@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0e13" />
+    <meta name="theme-color" content="#0d0c0a" />
     <meta name="description" content="中枢台 Zhongshu Desk。面向价格结构、趋势证据与多周期对照的技术分析工作台。" />
     <title>中枢台</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -13,7 +13,7 @@
     <header class="toolbar">
       <div class="toolbar-primary">
         <div class="brand">
-          <span class="hub-glyph" aria-hidden="true"></span>
+          <span class="seal" aria-hidden="true">枢</span>
           <h1>中枢台</h1>
         </div>
         <form id="quote-form">
@@ -103,7 +103,10 @@
     </header>
     <div class="desk" id="desk">
       <nav class="watchlist" id="watchlist" aria-labelledby="watch-title">
-        <h2 id="watch-title" data-i18n="watchlist">自选</h2>
+        <div class="watch-head">
+          <h2 id="watch-title" data-i18n="watchlist">自选</h2>
+          <button type="button" class="watch-toggle" id="watch-toggle" aria-expanded="false">›</button>
+        </div>
         <button type="button" class="chip watch-scan-run" id="scan-run">扫描结构</button>
         <div id="watch-items"></div>
       </nav>
@@ -111,6 +114,7 @@
         <div class="chart-meta">
           <div class="chart-meta-head">
             <h2 id="study-title"></h2>
+            <p id="head-quote" class="head-quote"></p>
             <p id="stage-reading"></p>
           </div>
           <p id="study-blurb" class="visually-hidden"></p>
@@ -171,14 +175,14 @@
         <div id="callout"></div>
         <h3 id="trend-list-title">走势类型</h3>
         <ol id="trend-list" class="trend-list"></ol>
+        <h3 id="hub-list-title" data-i18n="hubListTitle">震荡区间</h3>
+        <div id="hub-list"></div>
         <div class="stats-head">
           <h3 id="stats-title">形态统计</h3>
           <button type="button" class="chip" id="stats-run">统计当前图</button>
         </div>
         <p id="stats-note" class="meta"></p>
         <div id="stats-body"></div>
-        <h3 id="hub-list-title" data-i18n="hubListTitle">震荡区间</h3>
-        <div id="hub-list"></div>
         </div>
       </aside>
     </div>

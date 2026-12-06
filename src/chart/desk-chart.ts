@@ -94,8 +94,8 @@ function linePoints(items: Array<{ startTime: number; endTime: number; startPric
 
 const UP = '#26c6b0';
 const DOWN = '#ef5350';
-const MACD = '#d6c07a';
-const SIGNAL = '#7aa2ff';
+const MACD = '#ece6d8';
+const SIGNAL = '#c8a45c';
 
 /**
  * The chart pane. The TradingView attribution logo is off because the page footer
@@ -135,8 +135,8 @@ export class DeskChart {
     const down = cssVar('--down', DOWN);
     this.up = up;
     this.down = down;
-    const stroke = '#f3f4f6';
-    const segment = '#5b8def';
+    const stroke = '#ece6d8';
+    const segment = '#c8a45c';
     const font = cssVar('--sans', 'sans-serif');
 
     this.chart = createChart(container, {
@@ -145,47 +145,47 @@ export class DeskChart {
         background: { type: ColorType.Solid, color: bg },
         textColor: text,
         fontFamily: font,
-        fontSize: 12,
+        fontSize: 11,
         attributionLogo: false,
-        panes: { separatorColor: line, separatorHoverColor: '#2a313a', enableResize: true },
+        panes: { separatorColor: line, separatorHoverColor: '#3a362d', enableResize: true },
       },
       grid: {
-        vertLines: { color: grid },
+        vertLines: { visible: false },
         horzLines: { color: grid },
       },
       rightPriceScale: { minimumWidth: 76, borderColor: line, scaleMargins: { top: 0.08, bottom: 0.08 } },
-      timeScale: { borderColor: line, rightOffset: 8, barSpacing: 16, minBarSpacing: 5 },
+      timeScale: { borderColor: line, rightOffset: 8, barSpacing: 12, minBarSpacing: 4 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#6b7280', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1a1d22' },
-        horzLine: { color: '#6b7280', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1a1d22' },
+        vertLine: { color: '#6f6858', width: 1, style: LineStyle.Dotted, labelBackgroundColor: '#2a2823' },
+        horzLine: { color: '#6f6858', width: 1, style: LineStyle.Dotted, labelBackgroundColor: '#2a2823' },
       },
       localization: { priceFormatter: formatAxisNumber },
     });
 
     new ResizeObserver(() => this.placePaneLabels()).observe(container);
     this.candles = this.chart.addSeries(CandlestickSeries, {
-      upColor: up,
-      downColor: down,
-      borderUpColor: up,
-      borderDownColor: down,
-      wickUpColor: up,
-      wickDownColor: down,
+      ...this.candleColors(),
       borderVisible: true,
+      priceLineColor: '#6f6858',
     });
     this.hubs = new HubPrimitive();
+    this.hubs.upColor = up;
+    this.hubs.downColor = down;
+    this.hubs.sealFont = cssVar('--serif', 'serif');
+    this.hubs.monoFont = cssVar('--mono', 'monospace');
     this.candles.attachPrimitive(this.hubs);
     this.segments = this.chart.addSeries(LineSeries, {
       color: segment,
-      lineWidth: 2,
+      lineWidth: 3,
       lineStyle: LineStyle.Solid,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
     this.openSegments = this.chart.addSeries(LineSeries, {
-      color: 'rgba(91, 141, 239, 0.55)',
-      lineWidth: 1,
+      color: 'rgba(200, 164, 92, 0.7)',
+      lineWidth: 2,
       lineStyle: LineStyle.Dashed,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -199,7 +199,7 @@ export class DeskChart {
       crosshairMarkerVisible: false,
     });
     this.openStrokes = this.chart.addSeries(LineSeries, {
-      color: 'rgba(243, 244, 246, 0.85)',
+      color: 'rgba(236, 230, 216, 0.75)',
       lineWidth: 2,
       lineStyle: LineStyle.Dashed,
       priceLineVisible: false,
@@ -218,7 +218,7 @@ export class DeskChart {
     this.referenceLine = null;
     if (price !== undefined && Number.isFinite(price)) {
       this.referenceLine = this.candles.createPriceLine({
-        price, color: '#d6c07a', lineWidth: 1, lineStyle: LineStyle.Dashed,
+        price, color: '#c8a45c', lineWidth: 1, lineStyle: LineStyle.Dashed,
         axisLabelVisible: true, title: '',
       });
     }
@@ -318,17 +318,25 @@ export class DeskChart {
   setPalette(): void {
     this.up = cssVar('--up', UP);
     this.down = cssVar('--down', DOWN);
-    this.candles.applyOptions({
-      upColor: this.up, downColor: this.down, borderUpColor: this.up, borderDownColor: this.down, wickUpColor: this.up, wickDownColor: this.down,
-    });
+    this.candles.applyOptions(this.candleColors());
+    this.hubs.upColor = this.up;
+    this.hubs.downColor = this.down;
+  }
+
+  /** Rising bars are hollow and falling bars solid, so direction reads without relying on hue alone. */
+  private candleColors(): { upColor: string; downColor: string; borderUpColor: string; borderDownColor: string; wickUpColor: string; wickDownColor: string } {
+    const bg = cssVar('--bg', '#0d0c0a');
+    return {
+      upColor: bg, downColor: `${this.down}cc`, borderUpColor: this.up, borderDownColor: `${this.down}cc`, wickUpColor: this.up, wickDownColor: `${this.down}cc`,
+    };
   }
 
   /** Name each pane in its top-left corner, so the price axis only carries prices. */
   private placePaneLabels(): void {
     const panes = this.chart.panes();
     const names: Array<Array<{ text: string; color: string }>> = [this.maLegend.map((line) => ({ text: `MA${line.period}`, color: line.color }))];
-    if (this.volume) names.push([{ text: 'VOL', color: '#9aa7b8' }]);
-    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9aa7b8' }, { text: 'DIF', color: MACD }, { text: 'DEA', color: SIGNAL }]);
+    if (this.volume) names.push([{ text: 'VOL', color: '#9a9384' }]);
+    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9a9384' }, { text: 'DIF', color: MACD }, { text: 'DEA', color: SIGNAL }]);
     const origin = this.container.getBoundingClientRect();
     names.forEach((parts, index) => {
       let label = this.paneLabels[index];
@@ -388,7 +396,7 @@ export class DeskChart {
         volume.map((point) => ({
           time: stamp(point.time),
           value: point.value,
-          color: `${point.up ? this.up : this.down}b8`,
+          color: `${point.up ? this.up : this.down}66`,
         })),
       );
     }
@@ -397,7 +405,7 @@ export class DeskChart {
         macd.map((point) => ({
           time: stamp(point.time),
           value: point.histogram,
-          color: `${point.histogram >= 0 ? this.up : this.down}b3`,
+          color: `${point.histogram >= 0 ? this.up : this.down}99`,
         })),
       );
       this.macdLine.setData(macd.map((point) => ({ time: stamp(point.time), value: point.macd })));

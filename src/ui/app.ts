@@ -118,9 +118,9 @@ export function bootSymbol(
 }
 
 const MA_LINES = [
-  { period: 5, color: '#e6d7a8' },
-  { period: 10, color: '#5b8def' },
-  { period: 20, color: '#c084fc' },
+  { period: 5, color: '#8f8a7c' },
+  { period: 10, color: '#6f8fb8' },
+  { period: 20, color: '#9a7fb0' },
 ] as const;
 
 function must<T extends HTMLElement>(id: string): T {
@@ -343,7 +343,7 @@ export function startDesk(): void {
     const structure = must<HTMLButtonElement>('dock-tab-structure');
     const quote = must<HTMLButtonElement>('dock-tab-quote');
     structure.textContent = lang === 'zh' ? '结构' : 'Structure';
-    quote.textContent = lang === 'zh' ? '行情与指标' : 'Quote & indicators';
+    quote.textContent = lang === 'zh' ? '行情与指标' : 'Quote';
     structure.setAttribute('aria-pressed', dockTab === 'structure' ? 'true' : 'false');
     quote.setAttribute('aria-pressed', dockTab === 'quote' ? 'true' : 'false');
     must<HTMLElement>('dock-structure').hidden = dockTab !== 'structure';
@@ -681,17 +681,17 @@ export function startDesk(): void {
 
   function legendItems(ui: ReturnType<typeof copy>, compact = false): LegendItem[] {
     const items: LegendItem[] = [
-      { swatch: 'swatch', color: '#f3f4f6', text: ui.legendBi },
-      { swatch: 'swatch is-dashed', color: '#f3f4f6', text: ui.legendBiOpen },
-      { swatch: 'swatch', color: '#5b8def', text: ui.legendSeg },
-      { swatch: 'swatch is-dashed', color: '#5b8def', text: ui.legendSegOpen },
+      { swatch: 'swatch', color: '#ece6d8', text: ui.legendBi },
+      { swatch: 'swatch is-dashed', color: '#ece6d8', text: ui.legendBiOpen },
+      { swatch: 'swatch', color: '#c8a45c', text: ui.legendSeg },
+      { swatch: 'swatch is-dashed', color: '#c8a45c', text: ui.legendSegOpen },
       { swatch: 'swatch is-hub', text: ui.legendZs },
       ...(chartFrames().some((frame) => frame.tone === 'upgrade') ? [{ swatch: 'swatch is-frame is-upgrade', text: lang === 'zh' ? '扩展中枢' : 'Expanded hub' }] : []),
       ...(chartFrames().some((frame) => frame.tone === 'higher') ? [{ swatch: 'swatch is-frame is-higher', text: lang === 'zh' ? '大级别中枢' : 'Higher-level hub' }] : []),
       { swatch: 'swatch is-mark', text: ui.buy, mark: ui.buy },
       { swatch: 'swatch is-mark', text: ui.sell, mark: ui.sell },
     ];
-    if (showMa) items.push({ swatch: 'swatch', color: '#e6d7a8', text: ui.legendMa });
+    if (showMa) items.push({ swatch: 'swatch', color: '#8f8a7c', text: ui.legendMa });
     if (volumePoints(shownBars).length > 0) items.push({ swatch: 'swatch', color: '#9aa7b8', text: ui.legendVol });
     if (computeMacd(shownBars).length > 0) {
       items.push({ swatch: 'swatch', color: '#d6c07a', text: compact ? ui.legendMacdShort : ui.legendMacd });
@@ -782,6 +782,32 @@ export function startDesk(): void {
     const wrap = document.createElement('div');
     wrap.append(element('dt', undefined, term), element('dd', undefined, value));
     return wrap;
+  }
+
+  function renderHeadQuote(): void {
+    const head = must<HTMLElement>('head-quote');
+    head.replaceChildren();
+    const lastBar = shownBars.at(-1);
+    if (!lastBar) return;
+    const quote = live && replayCount === null && lastQuote && Number.isFinite(lastQuote.last) ? lastQuote : null;
+    const price = quote ? (quote.last as number) : lastBar.close;
+    const previous = shownBars.at(-2)?.close;
+    const percent = quote && Number.isFinite(quote.changePercent)
+      ? (quote.changePercent as number)
+      : previous ? ((lastBar.close - previous) / previous) * 100 : undefined;
+    const tone = percent === undefined ? '' : toneClass(percent);
+    head.append(element('strong', `head-price ${tone}`, formatPrice(price)));
+    if (percent !== undefined) head.append(element('span', `head-change ${tone}`, formatPercent(percent)));
+  }
+
+  let watchOpen = false;
+
+  function renderWatchToggle(): void {
+    const toggle = must<HTMLButtonElement>('watch-toggle');
+    desk.classList.toggle('is-watch-open', watchOpen);
+    toggle.textContent = watchOpen ? '‹' : '›';
+    toggle.setAttribute('aria-expanded', watchOpen ? 'true' : 'false');
+    toggle.setAttribute('aria-label', lang === 'zh' ? (watchOpen ? '收起自选' : '展开自选') : (watchOpen ? 'Collapse watchlist' : 'Expand watchlist'));
   }
 
   function renderQuoteBoard(): void {
@@ -934,6 +960,8 @@ export function startDesk(): void {
     renderTrends();
     renderStats();
     applyPalette();
+    renderHeadQuote();
+    renderWatchToggle();
     renderDockTabs();
     renderStatusStrip();
     renderList(hubs, marks);
@@ -1573,6 +1601,10 @@ export function startDesk(): void {
     download(exportFileName(exportName(), shownTimeframe(), 'json'), exportJson(analysis, meta), 'application/json');
   });
 
+  must<HTMLElement>('watch-toggle').addEventListener('click', () => {
+    watchOpen = !watchOpen;
+    renderWatchToggle();
+  });
   must<HTMLElement>('palette-toggle').addEventListener('click', () => {
     paletteChoice = paletteApplied === 'cn' ? 'intl' : 'cn';
     try {
@@ -1597,6 +1629,8 @@ export function startDesk(): void {
     const symbols = WATCHLIST.filter((item) => market === 'other' || item.market === market).map((item) => item.symbol);
     const options = engineOptions;
     scanning = true;
+    watchOpen = true;
+    renderWatchToggle();
     scanRows.clear();
     void scanSymbols(symbols, async (symbol) => (await cachedQuote(symbol, 'D')).bars, (symbol, row) => {
       scanRows.set(symbol, row);

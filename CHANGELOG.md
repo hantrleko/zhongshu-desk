@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+- New "ink and cinnabar" design language: warm ink background, paper-white text, cinnabar and jade for direction, one gold accent; serif headings and seal, monospace figures.
+- Single toolbar; watchlist collapses to a narrow rail (opens on demand and when a scan runs); the chart takes the freed width.
+- Symbol, last price and change sit in the chart header; trend, position and latest mark read as one line beneath.
+- Right dock leads with the current reading and the hub list; statistics follow. Daily/weekly comparison moves into the dock.
+- Chart: hollow rising candles, quieter grid, strokes in paper white, segments in gold, hubs as filled bands with ZG/ZD edge labels, buy/sell marks as small seals (filled when confirmed, outlined while pending).
+
 ## 1.12.0
 
 - 右栏改为“结构 / 行情与指标”两个页签，默认显示结构。

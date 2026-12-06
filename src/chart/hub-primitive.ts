@@ -102,13 +102,15 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const width = Math.max(1, Math.round(frame.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(frame.height * scope.verticalPixelRatio));
         const higher = frame.tone === 'higher';
-        ctx.fillStyle = higher ? 'rgba(91, 141, 239, 0.07)' : 'rgba(214, 192, 122, 0.06)';
+        ctx.fillStyle = higher ? 'rgba(111, 143, 184, 0.07)' : 'rgba(200, 164, 92, 0.04)';
         ctx.fillRect(left, top, width, height);
-        ctx.strokeStyle = higher ? 'rgba(91, 141, 239, 0.75)' : 'rgba(214, 192, 122, 0.8)';
+        ctx.strokeStyle = higher ? 'rgba(111, 143, 184, 0.7)' : 'rgba(200, 164, 92, 0.6)';
+        ctx.setLineDash(higher ? [] : [2 * scope.horizontalPixelRatio, 3 * scope.horizontalPixelRatio]);
         ctx.lineWidth = Math.max(1, scope.verticalPixelRatio);
         ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+        ctx.setLineDash([]);
         if (frame.label && width > 40 * scope.horizontalPixelRatio && height > 16 * scope.verticalPixelRatio) {
-          ctx.fillStyle = higher ? 'rgba(160, 190, 250, 0.95)' : 'rgba(230, 215, 168, 0.95)';
+          ctx.fillStyle = higher ? 'rgba(150, 178, 214, 0.95)' : 'rgba(214, 186, 126, 0.9)';
           ctx.fillText(frame.label, left + 5 * scope.horizontalPixelRatio, top + height - 3 * scope.verticalPixelRatio);
         }
       }
@@ -117,7 +119,7 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const top = Math.round(box.top * scope.verticalPixelRatio);
         const width = Math.max(1, Math.round(box.width * scope.horizontalPixelRatio));
         const height = Math.max(1, Math.round(box.height * scope.verticalPixelRatio));
-        ctx.fillStyle = box.selected ? 'rgba(201, 183, 129, 0.26)' : box.latest ? 'rgba(201, 183, 129, 0.18)' : 'rgba(150, 165, 190, 0.13)';
+        ctx.fillStyle = box.selected ? 'rgba(200, 164, 92, 0.30)' : box.latest ? 'rgba(200, 164, 92, 0.20)' : 'rgba(236, 230, 216, 0.07)';
         ctx.fillRect(left, top, width, height);
       }
     });
@@ -135,77 +137,76 @@ class HubRenderer implements IPrimitivePaneRenderer {
         const top = Math.round(box.top * vx);
         const width = Math.max(1, Math.round(box.width * hx));
         const height = Math.max(1, Math.round(box.height * vx));
-        ctx.strokeStyle = box.selected ? '#ecdca8' : box.latest ? '#d9c88f' : '#a3adba';
-        ctx.lineWidth = (box.selected || box.latest ? 2 : 1) * Math.max(1, vx);
-        ctx.setLineDash([5 * hx, 4 * hx]);
-        ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
-        ctx.setLineDash([]);
+        // The band is a filled strip closed by two hairlines; only the edges that carry ZG and ZD are drawn.
+        const strong = box.selected || box.latest;
+        const edge = box.selected ? '#e6c77c' : box.latest ? 'rgba(200, 164, 92, 0.95)' : 'rgba(236, 230, 216, 0.32)';
+        ctx.fillStyle = edge;
+        const hair = Math.max(1, Math.round(vx));
+        ctx.fillRect(left, top, width, hair);
+        ctx.fillRect(left, top + height - hair, width, hair);
+        if (strong) ctx.fillRect(left, top, Math.max(2, Math.round(3 * hx)), height);
         const parts = [this.host.labels.hub, box.latest ? this.host.labels.latest : '', box.selected ? this.host.labels.selected : ''].filter(Boolean);
         const tag = parts.join(' · ');
-        if (tag && width > 28 * hx && height > 14 * vx) {
-          const padX = 5 * hx;
-          const padY = 3 * vx;
-          const textWidth = ctx.measureText(tag).width;
-          ctx.fillStyle = 'rgba(7, 8, 10, 0.88)';
-          ctx.fillRect(left + padX, top + padY, textWidth + padX * 2, 15 * vx);
-          ctx.fillStyle = '#e8eaed';
-          ctx.fillText(tag, left + padX * 1.4, top + padY + vx);
+        if (tag && strong && width > 60 * hx && height > 20 * vx) {
+          ctx.font = `${Math.round(12 * vx)}px ${this.host.sealFont}`;
+          ctx.fillStyle = 'rgba(230, 199, 124, 0.95)';
+          ctx.fillText(tag, left + 9 * hx, top + 5 * vx);
         }
-        if (width > 88 * hx && (box.latest || box.selected)) {
+        if (width > 88 * hx && strong) {
+          ctx.font = `${Math.round(11 * vx)}px ${this.host.monoFont}`;
           const zg = `${this.host.labels.zg} ${box.zg.toFixed(2)}`;
           const zd = `${this.host.labels.zd} ${box.zd.toFixed(2)}`;
-          // A thin band has no room inside, so its two edges are named just outside it.
-          const inside = height > 40 * vx;
-          ctx.fillStyle = '#ecdca8';
-          ctx.fillText(zg, left + width - ctx.measureText(zg).width - 6 * hx, inside ? top + 4 * vx : top - 16 * vx);
-          ctx.fillText(zd, left + width - ctx.measureText(zd).width - 6 * hx, inside ? top + height - 16 * vx : top + height + 3 * vx);
+          ctx.fillStyle = 'rgba(230, 199, 124, 0.95)';
+          ctx.fillText(zg, left + width - ctx.measureText(zg).width - 6 * hx, top - 15 * vx);
+          ctx.fillText(zd, left + width - ctx.measureText(zd).width - 6 * hx, top + height + 4 * vx);
         }
       }
-      ctx.font = `${Math.round(12 * vx)}px ${this.host.fontFamily}`;
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
       for (const mark of this.host.markDots) {
         const x = Math.round(mark.x * hx);
         const y = Math.round(mark.y * vx);
-        const padX = 4 * hx;
-        const padY = 2 * vx;
-        const textWidth = ctx.measureText(mark.text).width;
-        const boxW = textWidth + padX * 2;
-        const boxH = 16 * vx;
-        const boxX = x + 6 * hx;
-        const boxY = mark.anchor === 'below' ? y + 6 * vx : y - boxH - 6 * vx;
-        ctx.strokeStyle = mark.tone === 'swing' ? 'rgba(180, 188, 200, 0.7)' : '#c5cad3';
+        const swing = mark.tone === 'swing';
+        // A buy/sell mark is drawn as a small seal: filled once confirmed, outlined while pending.
+        const ink = swing ? 'rgba(236, 230, 216, 0.75)' : mark.anchor === 'below' ? this.host.upColor : this.host.downColor;
+        ctx.font = swing
+          ? `${Math.round(11 * vx)}px ${this.host.fontFamily}`
+          : `600 ${Math.round(12 * vx)}px ${this.host.sealFont}`;
+        const padX = (swing ? 5 : 6) * hx;
+        const boxW = ctx.measureText(mark.text).width + padX * 2;
+        const boxH = (swing ? 16 : 20) * vx;
+        // A swing label that shares its extreme with a seal is pushed outward, so neither covers the other.
+        const shared = swing && this.host.markDots.some((other) => other.tone === 'mark' && other.anchor === mark.anchor && Math.abs(other.x - mark.x) < 1);
+        const gap = (shared ? 38 : 12) * vx;
+        const boxX = Math.round(x - boxW / 2);
+        const boxY = mark.anchor === 'below' ? y + gap : y - boxH - gap;
+        ctx.strokeStyle = ink;
         ctx.lineWidth = Math.max(1, vx);
         ctx.beginPath();
-        ctx.moveTo(x, y - 3 * vx);
-        ctx.lineTo(x, y + 3 * vx);
+        ctx.moveTo(x + 0.5, mark.anchor === 'below' ? y + 3 * vx : y - 3 * vx);
+        ctx.lineTo(x + 0.5, mark.anchor === 'below' ? boxY : boxY + boxH);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(7, 8, 10, 0.9)';
-        ctx.strokeStyle = mark.tone === 'swing' ? 'rgba(140, 170, 230, 0.95)' : 'rgba(220, 224, 232, 0.85)';
         ctx.beginPath();
-        const r = 3 * Math.max(hx, vx);
-        const right = boxX + boxW;
-        const bottom = boxY + boxH;
-        ctx.moveTo(boxX + r, boxY);
-        ctx.lineTo(right - r, boxY);
-        ctx.quadraticCurveTo(right, boxY, right, boxY + r);
-        ctx.lineTo(right, bottom - r);
-        ctx.quadraticCurveTo(right, bottom, right - r, bottom);
-        ctx.lineTo(boxX + r, bottom);
-        ctx.quadraticCurveTo(boxX, bottom, boxX, bottom - r);
-        ctx.lineTo(boxX, boxY + r);
-        ctx.quadraticCurveTo(boxX, boxY, boxX + r, boxY);
-        if (mark.pending) {
-          ctx.fillStyle = 'rgba(7, 8, 10, 0.45)';
+        ctx.roundRect(boxX + 0.5, boxY + 0.5, boxW, boxH, 2 * vx);
+        if (swing) {
+          ctx.fillStyle = 'rgba(13, 12, 10, 0.82)';
           ctx.fill();
-          ctx.fillStyle = 'rgba(7, 8, 10, 0.9)';
-          ctx.setLineDash([4 * hx, 3 * hx]);
+          ctx.setLineDash([3 * hx, 3 * hx]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(236, 230, 216, 0.9)';
+        } else if (mark.pending) {
+          ctx.fillStyle = 'rgba(13, 12, 10, 0.82)';
+          ctx.fill();
+          ctx.setLineDash([3 * hx, 2 * hx]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = ink;
         } else {
+          ctx.fillStyle = ink;
           ctx.fill();
+          ctx.fillStyle = '#fbf6ea';
         }
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = mark.tone === 'swing' ? '#dce6fb' : '#f3f4f6';
-        ctx.fillText(mark.text, boxX + padX, boxY + padY);
+        ctx.fillText(mark.text, boxX + padX, boxY + boxH / 2 + vx);
       }
     });
   }
@@ -233,6 +234,10 @@ export class HubPrimitive implements ISeriesPrimitive<Time> {
   markDots: MediaMark[] = [];
   frameBoxes: MediaFrame[] = [];
   labels: ChartLabels = EMPTY_LABELS;
+  upColor = '#d9483b';
+  downColor = '#3fa58a';
+  sealFont = 'serif';
+  monoFont = 'monospace';
   fontFamily = 'sans-serif';
 
   private hubs: DrawnHub[] = [];
