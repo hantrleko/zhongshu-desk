@@ -1,5 +1,117 @@
 # Changelog
 
+## 1.14.1
+
+- 类三买卖点收紧：两次回踩之间须创出离开段以来的新高（新低），且第二次回踩优于三买（三卖）。
+- 联动图的时间范围跟随主图缩放和拖动。
+- 页面内“研究口径”补上可调口径、九段升级、高级段、区间套、联动和曾现买卖点。
+- 窄屏下图表设置弹层不再伸出窗口右侧。
+
+- Quasi third-class marks are stricter: a new extreme beyond the leaving swing between the two tests, and a second test that holds beyond the third-class point.
+- The linked pane follows the main chart's time range.
+- The in-page method notes cover the adjustable rules, nine-swing upgrade, higher segments, nested intervals, the linked pane and vanished marks.
+- The chart settings popover stays inside the window on narrow screens.
+
+## 1.14.0
+
+- 力度可选 MACD 面积、柱峰值、斜率、成交量；新增背驰比例 0.9、须回拉零轴、一买须两个中枢（盘整背驰另标）、二买回撤 ≤ 0.618、类二 / 类三买卖点。默认全部关闭，行为不变。
+- 九段升级；“线段的线段”作为第三个层级，有自己的中枢、买卖点和走势类型；新笔可把缺口算一根 K 线。
+- 区间套：上一级别一类买卖点的背驰段内，当前级别是否出现同向一类买卖点；「联动」并排显示上一级别图表，十字线同步。
+- 「曾现买卖点」图层、本地 CSV 导入、复制结构文字摘要。
+- 宣纸浅色主题、全史走势带、专注模式、右栏判词。
+
+- Force measure: MACD area, histogram peak, slope or volume; ratio 0.9, zero-axis pull, first class needs two hubs (range divergence labelled apart), second-class retrace ≤ 0.618, quasi second and third class marks. All off by default.
+- Nine-swing upgrade; segments of segments as a third level with its own hubs, marks and trend types; gaps can count as a bar for new strokes.
+- Nested intervals: whether the current level prints a same-side first-class point inside the higher level's diverging stroke; a linked higher-level chart with a synced crosshair.
+- Vanished-marks layer, local CSV import, structure summary as text.
+- Paper theme, full-history overview strip, focus mode, verdict heading.
+
+## 1.13.0
+
+- New "ink and cinnabar" design language: warm ink background, paper-white text, cinnabar and jade for direction, one gold accent; serif headings and seal, monospace figures.
+- Single toolbar; watchlist collapses to a narrow rail (opens on demand and when a scan runs); the chart takes the freed width.
+- Symbol, last price and change sit in the chart header; trend, position and latest mark read as one line beneath.
+- Right dock leads with the current reading and the hub list; statistics follow. Daily/weekly comparison moves into the dock.
+- Chart: hollow rising candles, quieter grid, strokes in paper white, segments in gold, hubs as filled bands with ZG/ZD edge labels, buy/sell marks as small seals (filled when confirmed, outlined while pending).
+- Pattern statistics show the mean move and the in-favour rate on two lines per horizon.
+- A failed request on an empty chart names the requested symbol and centres the notice; the higher-level frame keeps its label on screen; the settings panel fits phone widths.
+
+## 1.12.0
+
+- 右栏改为“结构 / 行情与指标”两个页签，默认显示结构。
+- 图表上方新增状态条：走势类型、相对最近中枢的位置、最近买卖点。
+- 层级切换移到工具栏；自动刷新、复制链接和导出收进“工具”菜单；图表设置按视图、图层、配色、口径分组。
+- 中枢色带加深并标出上下沿；扩展中枢和大级别中枢加入图例；指标名称移到各副图左上角。
+- 新增红涨绿跌配色，A 股默认启用，可在图表设置里切换。
+- 自选栏加宽，扫描结果里的买卖点显示为标签；最小字号提到 12px。
+
+- The side panel has Structure and Quote tabs, structure first.
+- A status strip above the chart shows trend type, position against the latest hub and the latest mark.
+- Level switch sits in the toolbar; refresh, share and export moved into a Tools menu; chart settings are grouped.
+- Stronger hub bands with edge prices, legend entries for expanded and higher-level hubs, pane names in each pane corner.
+- Red-up colors, on by default for A-shares, switchable in chart settings.
+- Wider watchlist with mark badges; smallest text is 12px.
+
+## 1.11.0
+
+- 新增自选结构扫描：列出每个自选的走势类型、相对最近中枢的位置和最近买卖点。
+- 新增形态统计：逐根推进记录买卖点首次出现的位置，统计之后 5/10/20 根的涨跌。
+- 新增行情本地缓存和自动刷新；行情源失败时显示上次缓存并注明。
+- 修复：前复权周线早期价格为负时整段行情被拒绝，导致周线和日周对照取不到数据；现在从最后一根非正价格之后开始。
+- 更新产品边界说明。
+
+- Added the watchlist structure scan.
+- Added walk-forward pattern statistics for marks at 5/10/20 bars.
+- Added a local quote cache and auto refresh; a saved copy is shown and labelled when feeds fail.
+- Fixed: forward-adjusted weekly history with negative early prices was rejected whole, leaving weekly charts and the daily/weekly comparison empty; the series now starts after the last non-positive bar.
+- Updated the product boundary.
+
+## 1.10.0
+
+- 新增结构回放：逐根推进 K 线，说明每一根带来的笔、线段、中枢和买卖点变化。
+- 分享链接现在带上周期、层级、图层、口径和语言。
+- 新增 CSV / JSON 结构导出。
+
+- Added structure replay: step through bars and see what each one changed.
+- Share links now carry timeframe, level, layers, rules and language.
+- Added CSV / JSON structure export.
+
+## 1.9.0
+
+- 新增多级别联立：把上一级别的笔中枢以蓝色细框叠画到当前图上，可在图层里开关。
+
+- Added the multi-level overlay: stroke hubs of the level above are drawn on the current chart as thin blue frames, with a layer switch.
+
+## 1.8.0
+
+- 新增中枢扩展：相邻同级中枢波动区间重叠时合成高一级中枢，图上以金色细框显示。
+- 新增走势类型：按中枢位置关系判定上涨、下跌、盘整，并标出已完成、可能完成或未完成。
+
+- Added hub expansion: neighbouring same-level hubs with overlapping fluctuation ranges merge into a higher-level hub, drawn as a thin gold frame.
+- Added trend types: uptrend, downtrend or consolidation from hub positions, with finished, may-be-finished or unfinished state.
+
+## 1.7.0
+
+- 新增 MACD 面积背驰：离开段创新高或新低但柱面积小于进入段时，标一买 / 一卖，并区分趋势背驰和盘整背驰。
+- 新增二买 / 二卖：一类买卖点之后不破该点的回试。
+- 结构清单里每个中枢列出它的全部买卖点，一类买卖点附带两段面积。
+
+- Added MACD area divergence: a leaving swing with a new extreme and a smaller histogram area than the entering swing gets a first-class label, tagged trend or range divergence.
+- Added second-class labels: the retest that holds the first-class extreme.
+- The structure list shows every mark of a hub; first-class marks include both areas.
+
+## 1.6.0
+
+- 新增「结构口径」开关：老笔 / 新笔、笔端点严格极值、线段须三笔重叠。默认保持原行为，选择保存在浏览器本地。
+- README 的笔和线段说明改为与实现一致：写明放宽的笔终点规则和缺口线段的反向确认。
+- 行情请求的超时现在覆盖响应体，响应体迟迟不到也会切到下一个数据源。
+- 更新开发依赖以消除 npm audit 告警。
+
+- Added “Structure rules” switches: old / new stroke, strict stroke ends, and segment needs overlap. Defaults keep the previous behaviour; the choice is stored in the browser.
+- README stroke and segment rules now match the implementation, including the relaxed stroke-end rule and reverse confirmation of gapped segments.
+- The quote timeout now covers the response body, so a stalled body falls through to the next source.
+- Updated dev dependencies to clear npm audit findings.
+
 ## 1.5.0
 
 - 修复笔在真实行情上中途停摆：端点允许并列极值（并列取后一个分型），反向分型比当前笔起点更极值时回溯改写前一笔，被后续 K 线永久越过的端点丢弃重试。任意输入都能把笔算到序列末尾，线段、中枢和三买三卖不再缺失。

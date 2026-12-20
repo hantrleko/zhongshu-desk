@@ -26,6 +26,9 @@ interface Copy {
   level: string;
   levelBi: string;
   levelSeg: string;
+  levelSuper: string;
+  tipLevelSuper: string;
+  levelNoteSuper: string;
   hubs: string;
   skip: string;
   tfGroup: string;
@@ -191,11 +194,11 @@ function stageReadingEn(input: ReadingInput): string {
 }
 
 function hubTitleZh(level: HubLevel, index: number): string {
-  return `震荡区间 ${index} · ${level === 'bi' ? '按笔构成' : '按线段构成'}`;
+  return `震荡区间 ${index} · ${level === 'bi' ? '按笔构成' : level === 'segment' ? '按线段构成' : '按高级段构成'}`;
 }
 
 function hubTitleEn(level: HubLevel, index: number): string {
-  return `Range ${index} · built from ${level === 'bi' ? 'strokes' : 'segments'}`;
+  return `Range ${index} · built from ${level === 'bi' ? 'strokes' : level === 'segment' ? 'segments' : 'higher segments'}`;
 }
 
 function countsZh(bars: number, strokes: number, segments: number, hubs: number, marks: number): string {
@@ -223,6 +226,9 @@ const zh: Copy = {
   level: '层级',
   levelBi: '笔中枢',
   levelSeg: '线段中枢',
+  levelSuper: '高级段中枢',
+  tipLevelSuper: '把线段当作笔，再划一次线段（线段的线段），用它来找中枢。',
+  levelNoteSuper: '金线是“线段的线段”：把线段当作笔再划一次。矩形是按它找出的中枢，数据不够长时通常没有。',
   hubs: '缠论状态',
   skip: '跳到技术研判',
   tfGroup: '周期',
@@ -291,8 +297,8 @@ const zh: Copy = {
   selected: '已选',
   latestTag: '最近',
   selectedTag: '已选',
-  buy: '三买',
-  sell: '三卖',
+  buy: '买点',
+  sell: '卖点',
   zg: '上沿',
   zd: '下沿',
   gg: '区间最高',
@@ -367,7 +373,7 @@ const zh: Copy = {
     { heading: '价格与指标', paragraphs: [
       '技术研判以末根 K 线的收盘字段为基准，不以行情快照替代。MA20 为最近 20 根收盘均值，方向比较前一根均值；价格高于且均线上移定义为偏强，价格低于且均线下移定义为偏弱，其余为方向不一致。少于 21 根时不归纳趋势。',
       '关键价位包括此前 20 根 K 线的最高、最低价（不含末根），以及当前层级最近中枢的固定上下沿。按距末根收盘的绝对百分比排序，不代表确定的支撑或阻力；涉及待确认笔或线段时单独标注。点击价位可定位样本区间并显示水平参考线。',
-      '相对量为末根成交量除以此前 20 根均量。任何一根量缺失或均量为零时不计算。末根未收定时，不应与完整周期直接比较。MACD(12,26,9)采用均值初始化 EMA，柱值为 DIF 减 DEA（未乘 2），不用于背驰判断。',
+      '相对量为末根成交量除以此前 20 根均量。任何一根量缺失或均量为零时不计算。末根未收定时，不应与完整周期直接比较。MACD(12,26,9)采用均值初始化 EMA，柱值为 DIF 减 DEA（未乘 2）；背驰比较默认用柱面积，见“缠论结构”。',
     ] },
     { heading: '周期与时效', paragraphs: [
       '日线与周线独立请求公开来源，可能来自不同提供方、覆盖不同历史区间。每一栏分别披露来源、K 线日期与延迟状态；日周对照不作跨周期一致性结论。最新日线及本周周线可能更新。K 线日期是数据源标签，不是行情刷新时间。',
@@ -375,8 +381,10 @@ const zh: Copy = {
     ] },
     { heading: '缠论结构', paragraphs: [
       '计算顺序为包含处理、分型、笔、特征序列线段及中枢。同层级连续三笔或三段存在严格非零价格重叠时形成中枢；上下沿由核心三笔或三段固定，后续重叠只延伸中枢。起点在区间内、终点越出的笔仍算延伸成员，GG/DD 会被它拉大；第一笔完全落在区间外才结束中枢。',
-      '笔的端点只要求是所跨区间的极值，并列时取后一个分型；反向分型比当前笔起点更极端时会回溯改写前一笔，端点被后续 K 线永久越过时丢弃，因此任意行情都能算到序列末尾。末笔始终按待确认处理，其端点可能随数据变化。线段确认取决于特征序列；未确认结构以虚线显示。落在末笔或未完成线段上的三买、三卖同样标为待确认，图上用虚线空心框表示。中枢的结构性离开与末根收盘位于中枢之外，是不同判断。',
-      '三买、三卖仅是离开中枢后的结构标记，不是下单信号。本站不计算背驰，不提供一买、二买、胜率或收益预测。本实现规则固定可复核，但不代表所有缠论流派。',
+      '笔的端点只要求是所跨区间的极值，并列时取后一个分型；反向分型比当前笔起点更极端时会回溯改写前一笔，端点被后续 K 线永久越过时丢弃，因此任意行情都能算到序列末尾。末笔始终按待确认处理，其端点可能随数据变化。线段确认取决于特征序列；未确认结构以虚线显示。落在末笔或未完成线段上的买卖点同样标为待确认，图上用虚线空心框表示。中枢的结构性离开与末根收盘位于中枢之外，是不同判断。',
+      '一买、一卖来自背驰：离开中枢的那一段创出新高或新低，但 MACD 柱面积小于进入段。前一个中枢同向离开且与本中枢不重叠时记为趋势背驰，否则记为盘整背驰。二买、二卖是其后不破一类买卖点的回试。三买、三卖是离开中枢后不回到中枢的回试。买卖点都是结构标记，不是下单信号；本站不提供胜率或收益预测。本实现规则可复核，但不代表所有缠论流派。',
+      '可调口径都在“图表设置”里，默认全部关闭。力度可以换成 MACD 柱峰值、斜率或成交量；背驰可以要求离开段力度小于进入段的 0.9 倍、要求 DIF 回拉零轴；打开“一买须两个中枢”后只有趋势背驰标一买一卖，盘整背驰改标盘背买、盘背卖；二买可以限制回撤不超过 0.618。类二买是二买之后仍守住一买且与二买重叠的回踩；类三买是三买之后先创新高、再回踩且低点高于三买。',
+      '中枢延伸到九段及以上可以记为高一级别中枢。“高级段中枢”把线段当作笔再划一次，数据不够长时通常为空。区间套看的是：上一级别一类买卖点所在的背驰段内，当前级别有没有同方向的一类买卖点；“联动”把上一级别的图画在主图下方，时间范围和十字线跟随主图。“曾现买卖点”是逐根推进时出现过、后来消失或移走的标注。',
     ] },
     { heading: '图表与署名', paragraphs: [
       '图表使用 TradingView Lightweight Charts™（Apache-2.0），非 TradingView Charting Library。本站与 TradingView 无隶属关系。数据和结构仅供技术研究，不构成投资建议。',
@@ -397,6 +405,9 @@ const en: Copy = {
   level: 'Level',
   levelBi: 'Read by strokes',
   levelSeg: 'Read by segments',
+  levelSuper: 'Higher segments',
+  tipLevelSuper: 'Read segments as strokes and build segments again, then find hubs from those.',
+  levelNoteSuper: 'The gold line is a segment of segments. Rectangles are hubs found from it; short histories usually have none.',
   hubs: 'Chan state',
   skip: 'Skip to technical assessment',
   tfGroup: 'Timeframe',
@@ -465,8 +476,8 @@ const en: Copy = {
   selected: 'Selected',
   latestTag: 'Latest',
   selectedTag: 'Selected',
-  buy: '3rd buy',
-  sell: '3rd sell',
+  buy: 'Buy',
+  sell: 'Sell',
   zg: 'Upper edge',
   zd: 'Lower edge',
   gg: 'Range high',
@@ -541,7 +552,7 @@ const en: Copy = {
     { heading: 'Price and indicator evidence', paragraphs: [
       'The assessment uses the last bar close field, not the quote snapshot. MA20 averages the latest 20 closes. A close above a rising MA20 is classified as rising, and a close below a falling MA20 as falling. Other combinations are mixed. At least 21 bars are needed to compare adjacent averages.',
       'Reference levels are the prior 20-bar high and low, excluding the latest bar, and the selected level’s latest hub boundaries. They are sorted by absolute percentage distance from the last close, not by strength. Provisional structure is identified. Click a level to locate its sample window and draw a horizontal reference.',
-      'Relative volume is latest volume divided by the prior 20-bar mean, omitted when any required volume is missing or the mean is zero. An unfinished bar is not comparable to a full period. MACD(12,26,9) uses SMA-seeded EMAs. Histogram = DIF − DEA, not doubled; it is not a Chan divergence test.',
+      'Relative volume is latest volume divided by the prior 20-bar mean, omitted when any required volume is missing or the mean is zero. An unfinished bar is not comparable to a full period. MACD(12,26,9) uses SMA-seeded EMAs. Histogram = DIF − DEA, not doubled. Divergence compares histogram area by default; see Chan structure.',
     ] },
     { heading: 'Timeframes and freshness', paragraphs: [
       'Daily and weekly bars are requested independently. Providers and history windows may differ. Each row discloses its source, bar date and delay status; no cross-timeframe consensus is inferred. The latest daily and weekly bars may still change. Bar dates are provider period labels, not quote refresh times.',
@@ -549,8 +560,10 @@ const en: Copy = {
     ] },
     { heading: 'Chan structure', paragraphs: [
       'Processing follows inclusion, fractals, strokes, feature-sequence segments and hubs. A hub requires a strict nonzero overlap across three consecutive swings at the same level. Its boundaries remain fixed; overlapping later swings extend it. A stroke that starts inside the band and ends outside still counts as an extending member and widens GG/DD; the first swing lying entirely outside ends the hub.',
-      'Stroke endpoints only need to be span extremes, and ties resolve to the later fractal. A counter fractal more extreme than the stroke start triggers a tentative rewrite of the previous stroke, and endpoints permanently exceeded by later bars are dropped, so strokes always reach the end of the series. The final stroke is always provisional and may extend. Segment confirmation depends on the feature sequence. Provisional structure is dashed, and third-class marks riding on the unconfirmed tail are drawn as dashed hollow labels. A structural departure from a hub is distinct from the latest close lying outside it.',
-      'Third-class buy/sell labels describe structure, not orders. No divergence, first/second-class buys, win rates or return forecasts are calculated. The implementation is reproducible but does not represent every Chan interpretation.',
+      'Stroke endpoints only need to be span extremes, and ties resolve to the later fractal. A counter fractal more extreme than the stroke start triggers a tentative rewrite of the previous stroke, and endpoints permanently exceeded by later bars are dropped, so strokes always reach the end of the series. The final stroke is always provisional and may extend. Segment confirmation depends on the feature sequence. Provisional structure is dashed, and buy/sell marks riding on the unconfirmed tail are drawn as dashed hollow labels. A structural departure from a hub is distinct from the latest close lying outside it.',
+      'First-class marks come from divergence: the swing leaving a hub prints a new high or low with a smaller MACD histogram area than the entering swing. It is a trend divergence when the previous hub was left the same way and does not overlap this one, otherwise a range divergence. Second-class marks are the retest that holds the first-class extreme. Third-class marks are the retest that stays outside the hub. All marks describe structure, not orders; no win rates or return forecasts are calculated. The implementation is reproducible but does not represent every Chan interpretation.',
+      'Adjustable rules live in Chart settings and are all off by default. The force measure can be the MACD histogram peak, slope or volume; a divergence can require the leaving force to be below 0.9 of the entering force, and DIF to pull back to the zero axis. With “1st needs two hubs”, only a trend divergence is a first-class point and a range divergence gets its own label. A second-class point can be limited to a 0.618 retrace. A quasi second-class buy is a later retest that still holds the first-class low and overlaps the second-class swing; a quasi third-class buy is a new high after the third-class buy followed by a pullback that holds above it.',
+      'A hub that extends to nine swings can be reported one level higher. “Higher segments” runs segments through the segment rules again and is usually empty on short histories. Nested intervals ask whether the current level prints a same-side first-class point inside the higher level’s diverging stroke; “Linked” draws the higher level under the main chart and follows its time range and crosshair. “Vanished marks” are labels that appeared as bars arrived and later vanished or moved.',
     ] },
     { heading: 'Chart attribution', paragraphs: [
       'Charts use TradingView Lightweight Charts™ (Apache-2.0), not the TradingView Charting Library. This site is not affiliated with TradingView. Data and structure are for technical research, not investment advice.',

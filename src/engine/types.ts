@@ -70,7 +70,10 @@ export interface Segment {
   biIds: string[];
 }
 
-export type HubLevel = 'bi' | 'segment';
+/** `super` is one recursion up: segments built from segments (线段的线段). */
+export type HubLevel = 'bi' | 'segment' | 'super';
+
+export const HUB_LEVELS: readonly HubLevel[] = ['bi', 'segment', 'super'];
 export type HubStatus = 'active' | 'left-up' | 'left-down';
 
 export interface Hub {
@@ -97,15 +100,73 @@ export interface Hub {
   leaveDirection: Direction | 'none';
 }
 
+/**
+ * `1p` is a one-hub (盘整背驰) divergence when first-class points are reserved for trends.
+ * `2s` and `3s` are the quasi second and third class points.
+ */
+export type MarkKind =
+  | 'buy1' | 'sell1' | 'buy2' | 'sell2' | 'buy3' | 'sell3'
+  | 'buy1p' | 'sell1p' | 'buy2s' | 'sell2s' | 'buy3s' | 'sell3s';
+
+export const MARK_KINDS: readonly MarkKind[] = [
+  'buy1', 'buy1p', 'buy2', 'buy2s', 'buy3', 'buy3s',
+  'sell1', 'sell1p', 'sell2', 'sell2s', 'sell3', 'sell3s',
+];
+
 /** A quiet structural label. Not a trade signal. */
 export interface Mark {
-  kind: 'buy3' | 'sell3';
+  kind: MarkKind;
   time: number;
   price: number;
   hubId: string;
   level: HubLevel;
   /** True when the swing carrying the label is still the unconfirmed tail. */
   pending: boolean;
+  /** First-class marks only: the MACD area comparison that produced the label. */
+  divergence?: Divergence;
+}
+
+export interface Divergence {
+  /** `trend`: the previous hub was left the same way and does not overlap. Otherwise `range`. */
+  basis: 'trend' | 'range';
+  enterId: string;
+  leaveId: string;
+  /** Force of the two swings under `metric`; the names date from when area was the only measure. */
+  enterArea: number;
+  leaveArea: number;
+  metric: 'area' | 'peak' | 'slope' | 'volume';
+}
+
+/**
+ * A higher-level hub. `expand` merges same-level hubs whose [DD, GG] ranges overlap;
+ * `nine` is a single hub that extended to nine swings or more.
+ */
+export interface HubUpgrade {
+  id: string;
+  cause: 'expand' | 'nine';
+  level: HubLevel;
+  hubIds: string[];
+  startTime: number;
+  endTime: number;
+  /** Shared part of the members' fluctuation ranges. */
+  high: number;
+  low: number;
+  /** Union of the members' fluctuation ranges. */
+  gg: number;
+  dd: number;
+}
+
+/** 走势类型 at one level. `range` is a consolidation around a single hub or expansion. */
+export interface TrendType {
+  id: string;
+  level: HubLevel;
+  kind: 'up' | 'down' | 'range';
+  hubIds: string[];
+  /** Hubs after expansion merges: 1 for a consolidation, 2 or more for a trend. */
+  hubCount: number;
+  startTime: number;
+  endTime: number;
+  state: 'done' | 'diverged' | 'open';
 }
 
 export interface Analysis {
@@ -117,4 +178,14 @@ export interface Analysis {
   segmentHubs: Hub[];
   biMarks: Mark[];
   segmentMarks: Mark[];
+  biUpgrades: HubUpgrade[];
+  segmentUpgrades: HubUpgrade[];
+  biTrends: TrendType[];
+  segmentTrends: TrendType[];
+  /** Segments built from segments, with their own hubs, marks and trends. */
+  superSegments: Segment[];
+  superHubs: Hub[];
+  superMarks: Mark[];
+  superUpgrades: HubUpgrade[];
+  superTrends: TrendType[];
 }

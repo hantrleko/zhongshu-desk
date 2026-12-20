@@ -17,7 +17,7 @@ import {
 import type { MacdPoint } from '../data/indicators.ts';
 import type { Bar, Bi, Hub, Mark, Segment } from '../engine/types.ts';
 import { evidenceVisibleLogicalRange, markAnchor, markChartLabel, partitionLastSwing, recentVisibleLogicalRange } from '../ui/clarity.ts';
-import { HubPrimitive, type ChartLabels, type DrawnMark } from './hub-primitive.ts';
+import { HubPrimitive, type ChartLabels, type DrawnFrame, type DrawnMark } from './hub-primitive.ts';
 
 export interface MaLineInput {
   period: number;
@@ -42,6 +42,27 @@ export interface ChartOverlayInput {
   labels: ChartLabels;
   fontFamily: string;
   swings?: DrawnMark[];
+  frames?: DrawnFrame[];
+  /** Marks that showed up while bars arrived and are gone now. Drawn dashed, with `ghostPrefix`. */
+  ghosts?: Array<Pick<Mark, 'kind' | 'time' | 'price'>>;
+  ghostPrefix?: string;
+}
+
+/** Marks that land on the same point share one label, e.g. a second and third class buy. */
+function drawnMarks(marks: readonly Mark[], labels: ChartLabels): DrawnMark[] {
+  const drawn: DrawnMark[] = [];
+  for (const mark of marks) {
+    const label = markChartLabel(mark.kind, labels.markNames);
+    const anchor = markAnchor(mark.kind);
+    const same = drawn.find((item) => item.time === mark.time && item.price === mark.price && item.anchor === anchor);
+    if (same) {
+      same.label = `${same.label}/${label}`;
+      same.pending = same.pending || mark.pending;
+      continue;
+    }
+    drawn.push({ time: mark.time, price: mark.price, label, anchor, pending: mark.pending });
+  }
+  return drawn;
 }
 
 function cssVar(name: string, fallback: string): string {
@@ -76,8 +97,8 @@ function linePoints(items: Array<{ startTime: number; endTime: number; startPric
 
 const UP = '#26c6b0';
 const DOWN = '#ef5350';
-const MACD = '#d6c07a';
-const SIGNAL = '#7aa2ff';
+const MACD = '#ece6d8';
+const SIGNAL = '#c8a45c';
 
 /**
  * The chart pane. The TradingView attribution logo is off because the page footer
@@ -101,16 +122,25 @@ export class DeskChart {
   private lineToken = '';
   private referenceLine: IPriceLine | null = null;
   private barTimes: number[] = [];
+  private barCloses: number[] = [];
+  private up = UP;
+  private down = DOWN;
+  private readonly paneLabels: HTMLElement[] = [];
+  private readonly container: HTMLElement;
+  private maLegend: Array<{ period: number; color: string }> = [];
 
   constructor(container: HTMLElement, onSelect: (id: string) => void) {
+    this.container = container;
     const bg = cssVar('--bg', '#07080a');
     const text = cssVar('--text', '#e8eaed');
     const grid = cssVar('--grid', '#161a20');
     const line = cssVar('--line', '#1c2128');
     const up = cssVar('--up', UP);
     const down = cssVar('--down', DOWN);
-    const stroke = '#f3f4f6';
-    const segment = '#5b8def';
+    this.up = up;
+    this.down = down;
+    const stroke = '#ece6d8';
+    const segment = '#c8a45c';
     const font = cssVar('--sans', 'sans-serif');
 
     this.chart = createChart(container, {
@@ -119,46 +149,47 @@ export class DeskChart {
         background: { type: ColorType.Solid, color: bg },
         textColor: text,
         fontFamily: font,
-        fontSize: 12,
+        fontSize: 11,
         attributionLogo: false,
-        panes: { separatorColor: line, separatorHoverColor: '#2a313a', enableResize: true },
+        panes: { separatorColor: line, separatorHoverColor: '#3a362d', enableResize: true },
       },
       grid: {
-        vertLines: { color: grid },
+        vertLines: { visible: false },
         horzLines: { color: grid },
       },
       rightPriceScale: { minimumWidth: 76, borderColor: line, scaleMargins: { top: 0.08, bottom: 0.08 } },
-      timeScale: { borderColor: line, rightOffset: 8, barSpacing: 16, minBarSpacing: 5 },
+      timeScale: { borderColor: line, rightOffset: 8, barSpacing: 12, minBarSpacing: 4 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#6b7280', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1a1d22' },
-        horzLine: { color: '#6b7280', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1a1d22' },
+        vertLine: { color: '#6f6858', width: 1, style: LineStyle.Dotted, labelBackgroundColor: '#2a2823' },
+        horzLine: { color: '#6f6858', width: 1, style: LineStyle.Dotted, labelBackgroundColor: '#2a2823' },
       },
       localization: { priceFormatter: formatAxisNumber },
     });
 
+    new ResizeObserver(() => this.placePaneLabels()).observe(container);
     this.candles = this.chart.addSeries(CandlestickSeries, {
-      upColor: up,
-      downColor: down,
-      borderUpColor: up,
-      borderDownColor: down,
-      wickUpColor: up,
-      wickDownColor: down,
+      ...this.candleColors(),
       borderVisible: true,
+      priceLineColor: '#6f6858',
     });
     this.hubs = new HubPrimitive();
+    this.hubs.upColor = up;
+    this.hubs.downColor = down;
+    this.hubs.sealFont = cssVar('--serif', 'serif');
+    this.hubs.monoFont = cssVar('--mono', 'monospace');
     this.candles.attachPrimitive(this.hubs);
     this.segments = this.chart.addSeries(LineSeries, {
       color: segment,
-      lineWidth: 2,
+      lineWidth: 3,
       lineStyle: LineStyle.Solid,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
     this.openSegments = this.chart.addSeries(LineSeries, {
-      color: 'rgba(91, 141, 239, 0.55)',
-      lineWidth: 1,
+      color: 'rgba(200, 164, 92, 0.7)',
+      lineWidth: 2,
       lineStyle: LineStyle.Dashed,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -172,7 +203,7 @@ export class DeskChart {
       crosshairMarkerVisible: false,
     });
     this.openStrokes = this.chart.addSeries(LineSeries, {
-      color: 'rgba(243, 244, 246, 0.85)',
+      color: 'rgba(236, 230, 216, 0.75)',
       lineWidth: 2,
       lineStyle: LineStyle.Dashed,
       priceLineVisible: false,
@@ -191,10 +222,51 @@ export class DeskChart {
     this.referenceLine = null;
     if (price !== undefined && Number.isFinite(price)) {
       this.referenceLine = this.candles.createPriceLine({
-        price, color: '#d6c07a', lineWidth: 1, lineStyle: LineStyle.Dashed,
+        price, color: `rgb(${cssVar('--gold-rgb', '200, 164, 92')})`, lineWidth: 1, lineStyle: LineStyle.Dashed,
         axisLabelVisible: true, title: '',
       });
     }
+  }
+
+  /** Report the visible bar range, as logical indexes, whenever the reader scrolls or zooms. */
+  onVisibleRange(listener: (from: number, to: number) => void): void {
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range) listener(range.from, range.to);
+    });
+  }
+
+  /** Report the bar time under the reader's own crosshair, or null when it leaves the chart. */
+  onCrosshair(listener: (time: number | null) => void): void {
+    this.chart.subscribeCrosshairMove((param) => {
+      if (!param.sourceEvent && param.time !== undefined) return;
+      listener(typeof param.time === 'number' ? param.time : null);
+    });
+  }
+
+  /** Put the crosshair on the bar that covers `time`, scrolling there when it is off screen. */
+  pointAt(time: number | null): void {
+    if (time === null || this.barTimes.length === 0) {
+      this.chart.clearCrosshairPosition();
+      return;
+    }
+    let index = -1;
+    for (let i = 0; i < this.barTimes.length && this.barTimes[i] <= time; i += 1) index = i;
+    if (index < 0) {
+      this.chart.clearCrosshairPosition();
+      return;
+    }
+    const range = this.chart.timeScale().getVisibleLogicalRange();
+    if (range && (index < range.from || index > range.to)) this.centerOn(index);
+    this.chart.setCrosshairPosition(this.barCloses[index], this.barTimes[index] as UTCTimestamp, this.candles);
+  }
+
+  /** Keep the current zoom and move the view so that `index` sits in its middle. */
+  centerOn(index: number): void {
+    const scale = this.chart.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (!range) return;
+    const half = (range.to - range.from) / 2;
+    scale.setVisibleLogicalRange({ from: index - half, to: index + half });
   }
 
   fitRecent(barCount: number): void {
@@ -215,6 +287,7 @@ export class DeskChart {
     if (changed) {
       this.token = token;
       this.barTimes = input.bars.map(bar => bar.time);
+      this.barCloses = input.bars.map(bar => bar.close);
       this.candles.setData(
         input.bars.map((bar) => ({
           time: stamp(bar.time),
@@ -236,7 +309,9 @@ export class DeskChart {
       this.openSegments.setData(linePoints(input.segments.filter((item) => !item.finished)));
     }
     this.syncMa(input.ma ?? []);
+    this.maLegend = (input.ma ?? []).map((line) => ({ period: line.period, color: line.color }));
     this.syncPanes(input.volume ?? [], input.macd ?? []);
+    requestAnimationFrame(() => this.placePaneLabels());
     if (input.fit && input.bars.length > 0) {
       const range = recentVisibleLogicalRange(input.bars.length);
       if (range) {
@@ -252,6 +327,7 @@ export class DeskChart {
   setOverlay(input: ChartOverlayInput): void {
     const latestId = input.hubs[input.hubs.length - 1]?.id ?? null;
     const swings = input.swings ?? [];
+    this.hubs.setFrames(input.frames ?? []);
     this.hubs.setScene(
       input.hubs.map((hub) => ({
         id: hub.id,
@@ -262,13 +338,16 @@ export class DeskChart {
         latest: hub.id === latestId,
         selected: hub.id === input.selectedId,
       })),
-      input.marks.map((mark) => ({
-        time: mark.time,
-        price: mark.price,
-        label: markChartLabel(mark.kind, input.labels),
-        anchor: markAnchor(mark.kind),
-        pending: mark.pending,
-      })),
+      [
+        ...drawnMarks(input.marks, input.labels),
+        ...(input.ghosts ?? []).map((ghost) => ({
+          time: ghost.time,
+          price: ghost.price,
+          label: `${input.ghostPrefix ?? ''}${markChartLabel(ghost.kind, input.labels.markNames)}`,
+          anchor: markAnchor(ghost.kind),
+          pending: true,
+        })),
+      ],
       input.labels,
       input.fontFamily,
       swings,
@@ -285,9 +364,100 @@ export class DeskChart {
     }
   }
 
+  /** Show the bars that cover `startTime`..`endTime`, never fewer than `minBars`. Used by the linked pane. */
+  showSpan(startTime: number, endTime: number, minBars = 24): void {
+    const times = this.barTimes;
+    if (times.length === 0) return;
+    let from = 0;
+    while (from < times.length - 1 && times[from + 1] <= startTime) from += 1;
+    let to = from;
+    while (to < times.length - 1 && times[to] < endTime) to += 1;
+    const short = minBars - (to - from);
+    if (short > 0) {
+      from -= short / 2;
+      to += short / 2;
+    }
+    try {
+      this.chart.timeScale().setVisibleLogicalRange({ from: from - 0.5, to: to + 0.5 });
+    } catch {
+      // Left as drawn.
+    }
+  }
+
   /** Show the full history. Distinct from the layer “show all” chip. */
   fitAll(): void {
     this.chart.timeScale().fitContent();
+  }
+
+  /** Re-read every color from CSS, after the theme or the up/down convention is switched. */
+  setPalette(): void {
+    this.up = cssVar('--up', UP);
+    this.down = cssVar('--down', DOWN);
+    const bg = cssVar('--bg', '#0d0c0a');
+    const line = cssVar('--line', '#2a2823');
+    const ink = cssVar('--ink-rgb', '236, 230, 216');
+    const gold = cssVar('--gold-rgb', '200, 164, 92');
+    const faint = cssVar('--faint', '#6f6858');
+    const tag = cssVar('--line-strong', '#3a362d');
+    this.chart.applyOptions({
+      layout: { background: { type: ColorType.Solid, color: bg }, textColor: cssVar('--text', '#ece6d8'), panes: { separatorColor: line, separatorHoverColor: tag } },
+      grid: { horzLines: { color: cssVar('--grid', '#1a1916') } },
+      rightPriceScale: { borderColor: line },
+      timeScale: { borderColor: line },
+      crosshair: { vertLine: { color: faint, labelBackgroundColor: tag }, horzLine: { color: faint, labelBackgroundColor: tag } },
+    });
+    this.candles.applyOptions({ ...this.candleColors(), priceLineColor: faint });
+    this.strokes.applyOptions({ color: `rgb(${ink})` });
+    this.openStrokes.applyOptions({ color: `rgba(${ink}, 0.75)` });
+    this.segments.applyOptions({ color: `rgb(${gold})` });
+    this.openSegments.applyOptions({ color: `rgba(${gold}, 0.7)` });
+    this.macdLine?.applyOptions({ color: `rgb(${ink})` });
+    this.macdSignal?.applyOptions({ color: `rgb(${gold})` });
+    this.hubs.upColor = this.up;
+    this.hubs.downColor = this.down;
+    this.hubs.ink = ink;
+    this.hubs.gold = gold;
+    this.hubs.paper = cssVar('--paper-rgb', '13, 12, 10');
+    this.hubs.refresh();
+    this.placePaneLabels();
+  }
+
+  /** Rising bars are hollow and falling bars solid, so direction reads without relying on hue alone. */
+  private candleColors(): { upColor: string; downColor: string; borderUpColor: string; borderDownColor: string; wickUpColor: string; wickDownColor: string } {
+    const bg = cssVar('--bg', '#0d0c0a');
+    return {
+      upColor: bg, downColor: `${this.down}cc`, borderUpColor: this.up, borderDownColor: `${this.down}cc`, wickUpColor: this.up, wickDownColor: `${this.down}cc`,
+    };
+  }
+
+  /** Name each pane in its top-left corner, so the price axis only carries prices. */
+  private placePaneLabels(): void {
+    const panes = this.chart.panes();
+    const names: Array<Array<{ text: string; color: string }>> = [this.maLegend.map((line) => ({ text: `MA${line.period}`, color: line.color }))];
+    if (this.volume) names.push([{ text: 'VOL', color: '#9a9384' }]);
+    if (this.macdHist) names.push([{ text: 'MACD(12,26,9)', color: '#9a9384' }, { text: 'DIF', color: `rgb(${cssVar('--ink-rgb', '236, 230, 216')})` }, { text: 'DEA', color: `rgb(${cssVar('--gold-rgb', '200, 164, 92')})` }]);
+    const origin = this.container.getBoundingClientRect();
+    names.forEach((parts, index) => {
+      let label = this.paneLabels[index];
+      if (!label) {
+        label = document.createElement('div');
+        label.className = 'pane-label';
+        label.setAttribute('aria-hidden', 'true');
+        this.container.append(label);
+        this.paneLabels[index] = label;
+      }
+      const pane = panes[index]?.getHTMLElement();
+      label.hidden = !pane || parts.length === 0;
+      if (!pane) return;
+      label.style.top = `${Math.round(pane.getBoundingClientRect().top - origin.top) + 4}px`;
+      label.replaceChildren(...parts.map((part) => {
+        const span = document.createElement('span');
+        span.textContent = part.text;
+        span.style.color = part.color;
+        return span;
+      }));
+    });
+    for (let index = names.length; index < this.paneLabels.length; index += 1) this.paneLabels[index].hidden = true;
   }
 
   private syncMa(lines: MaLineInput[]): void {
@@ -306,7 +476,6 @@ export class DeskChart {
           priceLineVisible: false,
           lastValueVisible: false,
           crosshairMarkerVisible: false,
-          title: `MA${line.period}`,
         });
         this.maSeries.set(line.period, series);
       } else {
@@ -326,7 +495,7 @@ export class DeskChart {
         volume.map((point) => ({
           time: stamp(point.time),
           value: point.value,
-          color: point.up ? 'rgba(38, 198, 176, 0.72)' : 'rgba(239, 83, 80, 0.72)',
+          color: `${point.up ? this.up : this.down}66`,
         })),
       );
     }
@@ -335,7 +504,7 @@ export class DeskChart {
         macd.map((point) => ({
           time: stamp(point.time),
           value: point.histogram,
-          color: point.histogram >= 0 ? 'rgba(38, 198, 176, 0.7)' : 'rgba(239, 83, 80, 0.7)',
+          color: `${point.histogram >= 0 ? this.up : this.down}99`,
         })),
       );
       this.macdLine.setData(macd.map((point) => ({ time: stamp(point.time), value: point.macd })));
@@ -352,7 +521,6 @@ export class DeskChart {
           priceFormat: { type: 'volume' },
           priceLineVisible: false,
           lastValueVisible: false,
-          title: 'VOL',
         },
         1,
       );
@@ -365,17 +533,17 @@ export class DeskChart {
       const paneIndex = this.chart.panes().length > 1 && this.volume ? 2 : 1;
       this.macdHist = this.chart.addSeries(
         HistogramSeries,
-        { priceLineVisible: false, lastValueVisible: false, title: 'MACD(12,26,9)' },
+        { priceLineVisible: false, lastValueVisible: false },
         paneIndex,
       );
       this.macdLine = this.chart.addSeries(
         LineSeries,
-        { color: MACD, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'DIF' },
+        { color: MACD, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false },
         paneIndex,
       );
       this.macdSignal = this.chart.addSeries(
         LineSeries,
-        { color: SIGNAL, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'DEA' },
+        { color: SIGNAL, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false },
         paneIndex,
       );
     }

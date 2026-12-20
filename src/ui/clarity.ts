@@ -49,13 +49,13 @@ export function partitionLastSwing<T>(items: readonly T[]): { confirmed: T[]; un
   return { confirmed: items.slice(0, -1) as T[], unconfirmed: [items[items.length - 1]] as T[] };
 }
 
-export function markChartLabel(kind: Mark['kind'], labels: { buy: string; sell: string }): string {
-  return kind === 'buy3' ? labels.buy : labels.sell;
+export function markChartLabel(kind: Mark['kind'], names: Record<Mark['kind'], string>): string {
+  return names[kind];
 }
 
-/** A third-class buy sits at a valley, a sell at a peak. The word is placed beside that extreme. */
+/** A buy sits at a valley, a sell at a peak. The word is placed beside that extreme. */
 export function markAnchor(kind: Mark['kind']): 'above' | 'below' {
-  return kind === 'buy3' ? 'below' : 'above';
+  return kind.startsWith('buy') ? 'below' : 'above';
 }
 
 export type EmptyHubReason =
@@ -71,7 +71,7 @@ export function emptyHubReason(input: {
   finishedSegments: number;
   timeframe: Timeframe;
 }): EmptyHubReason {
-  if (input.level === 'segment') {
+  if (input.level !== 'bi') {
     return {
       kind: 'need-segments',
       segments: input.segmentCount,

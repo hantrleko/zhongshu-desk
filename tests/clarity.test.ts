@@ -1,3 +1,4 @@
+import { markNames } from '../src/ui/mark-copy.ts';
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/engine/analyze.ts';
 import { fixtures } from '../src/data/fixtures.ts';
@@ -157,14 +158,17 @@ describe('empty hub reasons', () => {
 
 describe('chart marks and the last stroke', () => {
   it('labels third-class marks with buy or sell words, not a shared digit', () => {
-    expect(markChartLabel('buy3', { buy: '三买', sell: '三卖' })).toBe('三买');
-    expect(markChartLabel('sell3', { buy: '三买', sell: '三卖' })).toBe('三卖');
-    expect(markChartLabel('buy3', { buy: '3rd buy', sell: '3rd sell' })).toBe('3rd buy');
+    expect(markChartLabel('buy3', markNames('zh'))).toBe('三买');
+    expect(markChartLabel('sell3', markNames('zh'))).toBe('三卖');
+    expect(markChartLabel('buy1', markNames('zh'))).toBe('一买');
+    expect(markChartLabel('sell2', markNames('en'))).toBe('2nd sell');
   });
 
   it('places the buy word under the valley and the sell word above the peak', () => {
     expect(markAnchor('buy3')).toBe('below');
     expect(markAnchor('sell3')).toBe('above');
+    expect(markAnchor('buy1')).toBe('below');
+    expect(markAnchor('sell2')).toBe('above');
   });
 
   it('treats only the last stroke as unconfirmed', () => {

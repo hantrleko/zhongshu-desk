@@ -1,4 +1,5 @@
-import type { Bi, Fractal, MergedBar } from './types.ts';
+import { biMinDistance, DEFAULT_ENGINE_OPTIONS, type EngineOptions } from './options.ts';
+import type { Bar, Bi, Fractal, MergedBar } from './types.ts';
 
 /**
  * Center-to-center distance on merged bars.
@@ -38,15 +39,39 @@ function spanExtremes(
   return { maxHigh, minLow };
 }
 
+/** Raw bars behind a merged series, for the gap rule. Set by `buildBi`. */
+const rawBars = new WeakMap<readonly MergedBar[], readonly Bar[]>();
+
+/** New-style strokes also need 3 raw bars strictly between the two center bars. */
+function hasEnoughRawBars(start: Fractal, end: Fractal, merged: readonly MergedBar[], options: EngineOptions): boolean {
+  if (options.biMode !== 'new') return true;
+  const from = merged[start.index].endIndex;
+  const to = merged[end.index].startIndex;
+  let count = to - from - 1;
+  const bars = options.biGapAsBar ? rawBars.get(merged) : undefined;
+  if (bars) {
+    for (let i = from + 1; i <= to; i += 1) {
+      if (bars[i].low > bars[i - 1].high || bars[i].high < bars[i - 1].low) count += 1;
+    }
+  }
+  return count >= 3;
+}
+
 /**
  * A bi is valid when each endpoint matches an extreme of the span between them.
  * The endpoint only has to equal the span extreme; other bars may tie it.
  * No bar in the span may be more extreme than the endpoint it belongs to.
  */
-export function canFormBi(start: Fractal, end: Fractal, merged: readonly MergedBar[]): boolean {
+export function canFormBi(
+  start: Fractal,
+  end: Fractal,
+  merged: readonly MergedBar[],
+  options: EngineOptions = DEFAULT_ENGINE_OPTIONS,
+): boolean {
   if (start.type === end.type) return false;
-  if (end.index - start.index < BI_MIN_CENTER_DISTANCE) return false;
+  if (end.index - start.index < biMinDistance(options.biMode)) return false;
   if (start.index < 0 || end.index >= merged.length) return false;
+  if (!hasEnoughRawBars(start, end, merged, options)) return false;
   const span = spanExtremes(merged, start.index, end.index);
   if (start.type === 'bottom' && end.type === 'top') {
     return end.high === span.maxHigh && start.low === span.minLow && end.high > start.high;
@@ -81,12 +106,15 @@ function toBi(start: Fractal, end: Fractal, ordinal: number): Bi {
  * This keeps a stroke alive when an early counter move was too short to
  * become a stroke of its own.
  */
-function canRecoverBi(start: Fractal, end: Fractal, merged: readonly MergedBar[]): boolean {
+function canRecoverBi(start: Fractal, end: Fractal, merged: readonly MergedBar[], options: EngineOptions): boolean {
+  if (options.biStrictEnd) return false;
   if (start.type === end.type) return false;
-  if (end.index - start.index <= BI_MIN_CENTER_DISTANCE) return false;
+  const distance = biMinDistance(options.biMode);
+  if (end.index - start.index <= distance) return false;
   if (start.index < 0 || end.index >= merged.length) return false;
+  if (!hasEnoughRawBars(start, end, merged, options)) return false;
   const fullSpan = spanExtremes(merged, start.index, end.index);
-  const tailSpan = spanExtremes(merged, start.index + BI_MIN_CENTER_DISTANCE, end.index);
+  const tailSpan = spanExtremes(merged, start.index + distance, end.index);
   if (start.type === 'bottom' && end.type === 'top') {
     return start.low === fullSpan.minLow && end.high === tailSpan.maxHigh && end.high > start.high;
   }
@@ -137,7 +165,13 @@ function isDeadEndpoint(endpoint: Fractal, uptoIndex: number, merged: readonly M
  * poisoned endpoint freezes every later fractal and the series ends up with no
  * structure for its remainder.
  */
-export function buildBi(fractals: readonly Fractal[], merged: readonly MergedBar[]): Bi[] {
+export function buildBi(
+  fractals: readonly Fractal[],
+  merged: readonly MergedBar[],
+  options: EngineOptions = DEFAULT_ENGINE_OPTIONS,
+  bars?: readonly Bar[],
+): Bi[] {
+  if (bars) rawBars.set(merged, bars);
   const endpoints: Fractal[] = [];
   for (const fractal of fractals) {
     for (;;) {
@@ -147,12 +181,12 @@ export function buildBi(fractals: readonly Fractal[], merged: readonly MergedBar
       }
       const last = endpoints[endpoints.length - 1];
       if (fractal.type === last.type) {
-        const canReplace = endpoints.length === 1 || canFormBi(endpoints[endpoints.length - 2], fractal, merged);
+        const canReplace = endpoints.length === 1 || canFormBi(endpoints[endpoints.length - 2], fractal, merged, options);
         if (atLeastAsExtreme(last, fractal) && canReplace) endpoints[endpoints.length - 1] = fractal;
         break;
       }
       // Pair first: a valid stroke always beats restructuring.
-      if (canFormBi(last, fractal, merged) || canRecoverBi(last, fractal, merged)) {
+      if (canFormBi(last, fractal, merged, options) || canRecoverBi(last, fractal, merged, options)) {
         endpoints.push(fractal);
         break;
       }
@@ -165,7 +199,7 @@ export function buildBi(fractals: readonly Fractal[], merged: readonly MergedBar
         // a valid stroke with it once dead endpoints are cleared.
         const cancelled = endpoints.pop() as Fractal;
         const before = endpoints.length > 1 ? endpoints[endpoints.length - 2] : undefined;
-        if (!before || canFormBi(before, fractal, merged)) {
+        if (!before || canFormBi(before, fractal, merged, options)) {
           endpoints[endpoints.length - 1] = fractal;
           break;
         }

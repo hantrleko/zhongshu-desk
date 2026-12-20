@@ -1,4 +1,5 @@
 import { rangesInclude, resolveDirection } from './inclusion.ts';
+import { DEFAULT_ENGINE_OPTIONS, type EngineOptions } from './options.ts';
 import type { Bi, Direction, Segment } from './types.ts';
 
 interface Eigen {
@@ -131,20 +132,37 @@ function makeSegment(strokes: readonly Bi[], start: number, end: number, finishe
   };
 }
 
+/** Three consecutive strokes share a price range of nonzero width. */
+export function firstThreeOverlap(strokes: readonly Bi[], start: number): boolean {
+  const a = strokes[start];
+  const b = strokes[start + 1];
+  const c = strokes[start + 2];
+  if (!a || !b || !c) return false;
+  return Math.min(a.high, b.high, c.high) > Math.max(a.low, b.low, c.low);
+}
+
 /**
  * Segments (线段) by feature-sequence fractals.
  * The first segment takes the direction of the first stroke. That is a reading
  * choice: a chart can open in the middle of a larger move.
  * An unfinished tail is kept when at least three strokes remain and no fractal has ended them.
+ * With `segmentRequireOverlap`, the opening segment slides forward one stroke at a time until
+ * its first three strokes overlap, and an unfinished tail without that overlap is not drawn.
  */
-export function buildSegments(strokes: readonly Bi[]): Segment[] {
+export function buildSegments(strokes: readonly Bi[], options: EngineOptions = DEFAULT_ENGINE_OPTIONS): Segment[] {
   const segments: Segment[] = [];
   let cursor = 0;
   let ordinal = 1;
   while (cursor < strokes.length) {
     if (cursor + 2 >= strokes.length) break;
+    const opens = !options.segmentRequireOverlap || firstThreeOverlap(strokes, cursor);
+    if (!opens && segments.length === 0) {
+      cursor += 1;
+      continue;
+    }
     const end = findSegmentEnd(strokes, cursor);
     if (end === null) {
+      if (!opens) break;
       let endBi = strokes.length - 1;
       if (strokes[endBi].direction !== strokes[cursor].direction) endBi -= 1;
       if (endBi >= cursor + 2) segments.push(makeSegment(strokes, cursor, endBi, false, ordinal));
