@@ -325,7 +325,12 @@ export function startDesk(): void {
       .catch(() => undefined);
   }
 
-  chart.onVisibleRange((from, to) => overview.setWindow(from, to));
+  let mainWindow: [number, number] | null = null;
+  chart.onVisibleRange((from, to) => {
+    overview.setWindow(from, to);
+    mainWindow = [from, to];
+    followMain();
+  });
   let dockTab: 'structure' | 'quote' = 'structure';
   const PALETTE_KEY = 'zhongshu.palette';
   let paletteChoice: 'cn' | 'intl' | null = null;
@@ -401,6 +406,13 @@ export function startDesk(): void {
     }
   }
 
+  /** The linked pane shows the same stretch of time as the main chart. */
+  function followMain(): void {
+    if (!linked || !higherChart || !mainWindow || shownBars.length === 0) return;
+    const at = (index: number): number => shownBars[Math.min(shownBars.length - 1, Math.max(0, Math.round(index)))].time;
+    higherChart.showSpan(at(mainWindow[0]), at(mainWindow[1]));
+  }
+
   /** 区间套 list in the dock, and the linked higher-timeframe chart under the main one. */
   function renderNested(): void {
     const higher = higherTimeframe(shownTimeframe());
@@ -457,6 +469,7 @@ export function startDesk(): void {
       swings: [],
       frames: [],
     });
+    followMain();
   }
 
   /** Marks that appeared on some earlier bar and are no longer in the final reading. */
@@ -1776,6 +1789,17 @@ export function startDesk(): void {
   });
 
   const settings = must<HTMLDetailsElement>('chart-settings');
+  /** Slide the popover left when it would run past the right edge of the window. */
+  const keepSettingsInView = (): void => {
+    const body = settings.querySelector<HTMLElement>('.settings-body');
+    if (!body) return;
+    body.style.translate = '';
+    if (!settings.open) return;
+    const over = body.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+    if (over > 0) body.style.translate = `${-over}px 0`;
+  };
+  settings.addEventListener('toggle', keepSettingsInView);
+  window.addEventListener('resize', keepSettingsInView);
   document.addEventListener('click', (event) => {
     if (event.target instanceof Node && !settings.contains(event.target)) settings.open = false;
   });

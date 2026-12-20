@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.14.1
+
+- 类三买卖点收紧：两次回踩之间须创出离开段以来的新高（新低），且第二次回踩优于三买（三卖）。
+- 联动图的时间范围跟随主图缩放和拖动。
+- 页面内“研究口径”补上可调口径、九段升级、高级段、区间套、联动和曾现买卖点。
+- 窄屏下图表设置弹层不再伸出窗口右侧。
+
+- Quasi third-class marks are stricter: a new extreme beyond the leaving swing between the two tests, and a second test that holds beyond the third-class point.
+- The linked pane follows the main chart's time range.
+- The in-page method notes cover the adjustable rules, nine-swing upgrade, higher segments, nested intervals, the linked pane and vanished marks.
+- The chart settings popover stays inside the window on narrow screens.
+
 ## 1.14.0
 
 - 力度可选 MACD 面积、柱峰值、斜率、成交量；新增背驰比例 0.9、须回拉零轴、一买须两个中枢（盘整背驰另标）、二买回撤 ≤ 0.618、类二 / 类三买卖点。默认全部关闭，行为不变。

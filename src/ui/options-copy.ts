@@ -36,7 +36,7 @@ export function optionsCopy(lang: Lang): {
         divergenceZeroPull: { label: '须回拉零轴', tip: '进入段和离开段之间，DIF 须穿过零轴，或回到进入段 DIF 峰值的四分之一以内。' },
         firstNeedsTrend: { label: '一买须两个中枢', tip: '只有趋势背驰（两个同向中枢）标一买一卖；单个中枢的盘整背驰改标“盘背买 / 盘背卖”。' },
         secondRetraceLimit: { label: '二买回撤 ≤ 0.618', tip: '二买、二卖相对一类买卖点后的反弹，回撤不得超过 0.618。' },
-        quasiMarks: { label: '类二 / 类三', tip: '二买之后仍守住一买且与二买重叠的回踩标类二买（最多两个）；三买之后再次不回中枢的回踩标类三买。卖点对称。' },
+        quasiMarks: { label: '类二 / 类三', tip: '二买之后仍守住一买且与二买重叠的回踩标类二买（最多两个）；三买之后先创新高、再回踩且低点高于三买的，标类三买。卖点对称。' },
       },
     };
   }
@@ -57,7 +57,7 @@ export function optionsCopy(lang: Lang): {
       divergenceZeroPull: { label: 'Zero-axis pull', tip: 'Between the two swings DIF must cross zero or return to within a quarter of the entering peak.' },
       firstNeedsTrend: { label: '1st needs two hubs', tip: 'Only a trend divergence is a first-class point; a one-hub divergence is labelled a range buy or sell.' },
       secondRetraceLimit: { label: '2nd retrace ≤ 0.618', tip: 'A second-class point may give back at most 0.618 of the rebound from the first-class point.' },
-      quasiMarks: { label: 'Quasi 2nd / 3rd', tip: 'Label later retests that still hold the first-class extreme, and second pullbacks that stay out of the hub.' },
+      quasiMarks: { label: 'Quasi 2nd / 3rd', tip: 'Label later retests that still hold the first-class extreme, and a second pullback that follows a new extreme and holds beyond the third-class point.' },
     },
   };
 }

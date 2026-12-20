@@ -6,8 +6,9 @@ import type { Swing } from './hub.ts';
  * Third-class structural labels only.
  * After an upward leave, the first downward swing that stays entirely above ZG
  * is marked at its low. The downward case is symmetric.
- * With `quasiMarks`, the next same-way swing that also stays wholly beyond ZG (or ZD) is a
- * quasi third-class point: the hub was left, tested once, and tested again without re-entry.
+ * With `quasiMarks`, the next same-way swing is a quasi third-class point when the move between
+ * the two tests printed a new extreme beyond the leaving swing and the second test holds beyond
+ * the first one: the hub was left, tested, left further, and tested again at a better price.
  * First and second class points come from `divergence.ts`.
  *
  * A label riding on the last swing is provisional: that swing can still extend
@@ -43,7 +44,9 @@ export function findThirdClass(
       if (pullback && pullback.direction === 'down' && pullback.low > hub.zg) {
         push('buy3', pullback, index);
         const again = swings[index + 2];
-        if (options.quasiMarks && again && again.low > hub.zg) push('buy3s', again, index + 2);
+        const rally = swings[index + 1];
+        const left = swings[index - 1];
+        if (options.quasiMarks && again && left && rally.high > left.high && again.low > pullback.low) push('buy3s', again, index + 2);
       }
     } else {
       let index = leaveIndex;
@@ -52,7 +55,9 @@ export function findThirdClass(
       if (bounce && bounce.direction === 'up' && bounce.high < hub.zd) {
         push('sell3', bounce, index);
         const again = swings[index + 2];
-        if (options.quasiMarks && again && again.high < hub.zd) push('sell3s', again, index + 2);
+        const drop = swings[index + 1];
+        const left = swings[index - 1];
+        if (options.quasiMarks && again && left && drop.low < left.low && again.high < bounce.high) push('sell3s', again, index + 2);
       }
     }
   }

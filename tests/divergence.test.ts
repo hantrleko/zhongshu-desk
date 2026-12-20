@@ -176,6 +176,22 @@ describe('MACD area divergence', () => {
       const hub = quasi.biHubs.find((item) => item.id === mark.hubId);
       expect(mark.price).toBeGreaterThan(hub?.zg ?? Infinity);
     }
+    for (const side of ['buy', 'sell'] as const) {
+      for (const mark of quasi.biMarks.filter((item) => item.kind === `${side}3s`)) {
+        const third = quasi.biMarks.find((item) => item.kind === `${side}3` && item.hubId === mark.hubId);
+        expect(third).toBeDefined();
+        const index = quasi.bi.findIndex((stroke) => stroke.endTime === mark.time);
+        const between = quasi.bi[index - 1];
+        const left = quasi.bi[index - 3];
+        if (side === 'buy') {
+          expect(mark.price).toBeGreaterThan(third?.price ?? Infinity);
+          expect(between.high).toBeGreaterThan(left.high);
+        } else {
+          expect(mark.price).toBeLessThan(third?.price ?? -Infinity);
+          expect(between.low).toBeLessThan(left.low);
+        }
+      }
+    }
   });
 
   it('never adds marks when a rule is tightened', () => {

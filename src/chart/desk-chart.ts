@@ -364,6 +364,26 @@ export class DeskChart {
     }
   }
 
+  /** Show the bars that cover `startTime`..`endTime`, never fewer than `minBars`. Used by the linked pane. */
+  showSpan(startTime: number, endTime: number, minBars = 24): void {
+    const times = this.barTimes;
+    if (times.length === 0) return;
+    let from = 0;
+    while (from < times.length - 1 && times[from + 1] <= startTime) from += 1;
+    let to = from;
+    while (to < times.length - 1 && times[to] < endTime) to += 1;
+    const short = minBars - (to - from);
+    if (short > 0) {
+      from -= short / 2;
+      to += short / 2;
+    }
+    try {
+      this.chart.timeScale().setVisibleLogicalRange({ from: from - 0.5, to: to + 0.5 });
+    } catch {
+      // Left as drawn.
+    }
+  }
+
   /** Show the full history. Distinct from the layer “show all” chip. */
   fitAll(): void {
     this.chart.timeScale().fitContent();
